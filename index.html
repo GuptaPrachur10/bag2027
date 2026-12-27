@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Be A Gardener 2027 · ISKCON London Sankirtan</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Marcellus&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="app">
+    <header class="header">
+        <img class="logo" src="logo.webp" alt="ISKCON London Sankirtan">
+        <div class="titles">
+            <h1>Be A Gardener</h1>
+            <div class="subtitle">CC Set Campaign 2027</div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="block counter-block">
+            <div class="label">CC Sets so far</div>
+            <div class="counter-row">
+                <div class="lock" id="lock" role="img" aria-label="CC Sets so far"></div>
+                <div class="of-goal">of <b id="goalText">–</b></div>
+            </div>
+        </div>
+        <div class="block">
+            <div class="label">Progress</div>
+            <div class="value green" id="pct">–</div>
+        </div>
+        <div class="block">
+            <div class="label" id="daysLabel">Days left</div>
+            <div class="value" id="days">–</div>
+        </div>
+        <div class="progress"><div id="progressBar"></div></div>
+    </section>
+
+    <section class="chart-panel">
+        <div class="chart-head">
+            <div class="chart-title">CC Sets per day</div>
+            <div class="legend">
+                <span><i class="swatch bar"></i>Day</span>
+                <span><i class="swatch last"></i>Latest</span>
+            </div>
+        </div>
+        <div class="chart-container"><canvas id="bagChart"></canvas></div>
+    </section>
+
+    <footer class="footer" id="footer"></footer>
+</div>
+
+<script>
+    // ======================================================
+    // CAMPAIGN SETTINGS
+    // ======================================================
+    const CAMPAIGN = {
+        start: '2027-01-01',
+        end:   '2027-03-22',
+        goal:  400,           // CC Sets
+    };
+
+    // Preview mode: fake data, pretending "today" is DEMO.today.
+    // Set enabled: false once the backend is connected.
+    const DEMO = { enabled: true, today: '2027-02-10' };
+
+    const COLORS = {
+        saffron: '#e8741c',
+        marigold: '#f6a821',
+        lotus: '#e0457b',
+        tulasi: '#3f8a3a',
+        ink: '#1b1740',
+        muted: '#7d6a5a',
+        grid: 'rgba(214, 120, 30, 0.10)',
+        tooltipBg: 'rgba(27, 23, 64, 0.95)',
+    };
+
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const nf = new Intl.NumberFormat('en-GB');
+
+    function parseUTC(s) {
+        const [y, m, d] = s.split('-').map(Number);
+        return Date.UTC(y, m - 1, d);
+    }
+    function isoDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
+    function fmt(ms, opts) { return new Date(ms).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' }); }
+    function todayUTC() {
+        if (DEMO.enabled) return parseUTC(DEMO.today);
+        const n = new Date();
+        return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+    }
+
+    // ======================================================
+    // DATA: returns { "2027-01-05": 6, ... } (CC Sets per day)
+    // ======================================================
+    async function loadDaily() {
+        if (DEMO.enabled) return mockDaily();
+        // TODO: fetch from the Apps Script backend once it's ready.
+        return {};
+    }
+
+    // Plausible fake numbers up to yesterday (weekends busier).
+    function mockDaily() {
+        const out = {};
+        const start = parseUTC(CAMPAIGN.start), stop = todayUTC() - DAY_MS;
+        for (let ms = start, i = 0; ms <= stop; ms += DAY_MS, i++) {
+            const dow = new Date(ms).getUTCDay();
+            const weekend = dow === 0 || dow === 6 ? 3 : 0;
+            out[isoDay(ms)] = Math.round(2 + 4 * Math.abs(Math.sin(i * 1.7)) + weekend + (i % 9 === 0 ? 5 : 0));
+        }
+        return out;
+    }
+
+    // ======================================================
+    // ROTARY COUNTER (suitcase-lock wheels)
+    // ======================================================
+    const SPINS = 2; // full turns each wheel makes before settling
+
+    function buildLock(value) {
+        const lock = document.getElementById('lock');
+        const digits = String(Math.max(0, Math.round(value))).padStart(3, '0').split('').map(Number);
+        lock.innerHTML = '';
+        lock.setAttribute('aria-label', `${value} CC Sets so far`);
+
+        const strips = digits.map(() => {
+            const wheel = document.createElement('div');
+            wheel.className = 'wheel';
+            const strip = document.createElement('div');
+            strip.className = 'strip';
+            // Digits 0-9 repeated (SPINS + 1) times, plus one extra so the next digit peeks below.
+            for (let r = 0; r <= SPINS; r++) for (let d = 0; d <= 9; d++) strip.insertAdjacentHTML('beforeend', `<span>${d}</span>`);
+            strip.insertAdjacentHTML('beforeend', '<span>0</span>');
+            wheel.appendChild(strip);
+            lock.appendChild(wheel);
+            return strip;
+        });
+
+        // Spin into place (left wheel settles first, like dialling a code).
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            strips.forEach((strip, i) => {
+                const index = SPINS * 10 + digits[i];
+                strip.style.transitionDelay = `${i * 0.25}s`;
+                strip.style.transform = `translateY(calc(var(--cell) * ${0.25 - index}))`;
+            });
+        }));
+    }
+
+    // ======================================================
+    // RENDER
+    // ======================================================
+    function render(daily) {
+        const start = parseUTC(CAMPAIGN.start);
+        const end = parseUTC(CAMPAIGN.end);
+        const today = todayUTC();
+        const lastReported = Math.min(today - DAY_MS, end); // data is up to yesterday
+
+        // One slot per campaign day; days not reported yet stay empty.
+        const days = [];
+        for (let ms = start; ms <= end; ms += DAY_MS) days.push(ms);
+
+        let run = 0;
+        const perDay = [], cumulative = [];
+        days.forEach(ms => {
+            if (ms > lastReported) { perDay.push(null); cumulative.push(null); return; }
+            const v = Number(daily[isoDay(ms)]) || 0;
+            run += v;
+            perDay.push(v);
+            cumulative.push(run);
+        });
+        const total = run;
+        const lastIdx = days.indexOf(lastReported);
+
+        // Hero
+        buildLock(total);
+        document.getElementById('goalText').textContent = nf.format(CAMPAIGN.goal);
+        const pct = CAMPAIGN.goal ? total / CAMPAIGN.goal * 100 : 0;
+        document.getElementById('pct').textContent = pct.toFixed(1) + '%';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            document.getElementById('progressBar').style.width = Math.min(pct, 100) + '%';
+        }));
+
+        const daysLabel = document.getElementById('daysLabel');
+        const daysValue = document.getElementById('days');
+        if (today < start) {
+            daysLabel.textContent = 'Starts in';
+            daysValue.textContent = Math.round((start - today) / DAY_MS) + 'd';
+        } else if (today > end) {
+            daysLabel.textContent = 'Status';
+            daysValue.textContent = 'Done';
+        } else {
+            daysValue.textContent = Math.round((end - today) / DAY_MS) + 1;
+        }
+
+        // Footer: when the campaign runs and the goal
+        const longDate = ms => fmt(ms, { day: 'numeric', month: 'short', year: 'numeric' });
+        document.getElementById('footer').innerHTML =
+            `Runs <b>${longDate(start)}</b> – <b>${longDate(end)}</b><span class="dot">•</span>Goal <b>${nf.format(CAMPAIGN.goal)} CC Sets</b>`;
+
+        // Chart: CC Sets per day
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = COLORS.muted;
+        const isPhone = window.innerWidth <= 600;
+
+        const barFill = c => {
+            if (c.dataIndex === lastIdx) return COLORS.lotus;
+            const area = c.chart.chartArea;
+            if (!area) return COLORS.saffron;
+            const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, COLORS.marigold);
+            g.addColorStop(1, COLORS.saffron);
+            return g;
+        };
+
+        new Chart(document.getElementById('bagChart'), {
+            type: 'bar',
+            data: {
+                labels: days.map(ms => fmt(ms, { day: 'numeric', month: 'short' })),
+                datasets: [{
+                    label: 'CC Sets',
+                    data: perDay,
+                    backgroundColor: barFill,
+                    hoverBackgroundColor: COLORS.lotus,
+                    borderRadius: 3,
+                    categoryPercentage: 0.9,
+                    barPercentage: 0.9,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 1000, easing: 'easeOutQuart' },
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: COLORS.tooltipBg,
+                        titleColor: '#fff7e8',
+                        bodyColor: '#fff7e8',
+                        padding: 12,
+                        cornerRadius: 10,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13, weight: 500 },
+                        bodySpacing: 6,
+                        displayColors: false,
+                        filter: c => c.parsed.y !== null,
+                        callbacks: {
+                            title: items => items.length ? fmt(days[items[0].dataIndex], { weekday: 'short', day: 'numeric', month: 'short' }) : '',
+                            label: c => [
+                                `CC Sets that day:  ${nf.format(c.parsed.y)}`,
+                                `Total so far:  ${nf.format(cumulative[c.dataIndex])} of ${nf.format(CAMPAIGN.goal)}`,
+                            ],
+                        },
+                    },
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        border: { color: COLORS.grid },
+                        ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: isPhone ? 5 : 12, font: { size: isPhone ? 10 : 12, weight: 500 } },
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: COLORS.grid },
+                        border: { display: false },
+                        ticks: { precision: 0, font: { size: isPhone ? 10 : 12 } },
+                    },
+                },
+            },
+        });
+    }
+
+    loadDaily().then(render).catch(err => {
+        console.error('Dashboard error:', err);
+        render({});
+    });
+</script>
+
+</body>
+</html>
