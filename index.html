@@ -8,20 +8,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=12">
+    <link rel="stylesheet" href="style.css?v=14">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
 
-<!-- Background: holy names (wide screens only), rolling sea, spray, flower shower -->
-<div class="names" aria-hidden="true">
-    <span style="left:3%;  top:22%; animation-delay:-1s">gaura gaura gaura</span>
-    <span style="right:3%; top:20%; animation-delay:-4s">visvambhara</span>
-    <span style="left:4%;  top:40%; animation-delay:-6s">saci-nandana</span>
-    <span style="right:4%; top:38%; animation-delay:-2s">nimai</span>
-    <span style="right:3%; top:56%; animation-delay:-7s">mayapura-vasi</span>
-    <span style="left:3%;  top:58%; animation-delay:-3s">kali-yuga-pavana</span>
-</div>
+<!-- Background: rolling sea, spray, flower shower -->
 <div class="waves" aria-hidden="true">
     <div class="wave back" id="waveBack"></div>
     <div class="wave mid" id="waveMid"></div>
@@ -32,13 +24,21 @@
 
 <div class="app">
     <aside class="side">
+        <!-- Holy names in the free space around the left column (desktop) -->
+        <span class="name n-tl" aria-hidden="true">gaura gaura gaura</span>
+        <span class="name n-tr" aria-hidden="true">visvambhara</span>
+        <span class="name n-bl" aria-hidden="true">saci-nandana</span>
+        <span class="name n-br" aria-hidden="true">nimai</span>
         <header class="header">
             <img class="logo" src="logo.webp" alt="ISKCON London Sankirtan">
-            <h1 class="title"><span class="title-small">be a</span><span class="title-big">Gardener</span></h1>
+            <h1 class="title"><span class="title-small">Be a</span><span class="title-big">Gardener</span></h1>
             <span class="header-spacer"></span>
         </header>
 
-        <div class="counter" id="counter" role="img" aria-label="CC Sets so far"></div>
+        <div class="calendar" role="img" aria-label="CC Sets so far" id="calendar">
+            <div class="rings"><i></i><i></i><i></i><i></i></div>
+            <div class="pages" id="pages"></div>
+        </div>
         <div class="progress"><div id="progressBar"></div></div>
         <div class="stats">
             <span class="pill"><b id="pct">–</b> done</span>
@@ -52,6 +52,9 @@
     </section>
 
     <footer class="footer" id="footer"></footer>
+    <!-- ...and on the sea either side of the ribbon (desktop) -->
+    <span class="name n-sea-l" aria-hidden="true">mayapura-vasi</span>
+    <span class="name n-sea-r" aria-hidden="true">kali-yuga-pavana</span>
 </div>
 
 <script>
@@ -172,73 +175,48 @@
         try { localStorage.setItem(LAST_SEEN_KEY, String(v)); } catch (e) { /* private mode etc. */ }
     }
 
-    function makeDigit() {
+    // A calendar page showing a number.
+    function makePage(n, cls) {
         const el = document.createElement('div');
-        el.className = 'flip';
-        el.innerHTML = '<div class="half top"><span></span></div><div class="half bottom"><span></span></div>';
+        el.className = 'page ' + cls;
+        el.innerHTML = `<div class="band">CC Sets</div><div class="num">${n}</div>`;
         return el;
-    }
-    function setDigit(el, d) {
-        el.querySelectorAll('.half span').forEach(s => { s.textContent = d; });
-        el.dataset.d = d;
-    }
-    // Flip one card from its current digit to d: top flap falls, then bottom flap lands.
-    function flipDigit(el, d, ms) {
-        const old = el.dataset.d;
-        if (old === d) return;
-        el.querySelectorAll('.flap').forEach(f => f.remove()); // finish any flip still running
-        const top = el.querySelector('.half.top span');
-        const bottom = el.querySelector('.half.bottom span');
-        top.textContent = d;      // revealed behind the falling flap
-        bottom.textContent = old; // covered when the new bottom flap lands
-
-        const half = Math.round(ms / 2);
-        const flapTop = document.createElement('div');
-        flapTop.className = 'flap top';
-        flapTop.innerHTML = `<span>${old}</span>`;
-        flapTop.style.animationDuration = half + 'ms';
-        const flapBottom = document.createElement('div');
-        flapBottom.className = 'flap bottom';
-        flapBottom.innerHTML = `<span>${d}</span>`;
-        flapBottom.style.animationDuration = half + 'ms';
-        flapBottom.style.animationDelay = half + 'ms';
-        flapBottom.addEventListener('animationend', () => {
-            bottom.textContent = d;
-            flapTop.remove();
-            flapBottom.remove();
-        });
-        el.append(flapTop, flapBottom);
-        el.dataset.d = d;
     }
 
     function runCounter(value) {
-        const box = document.getElementById('counter');
+        const pages = document.getElementById('pages');
         const from = Math.max(0, readLastSeen());
         const to = Math.max(0, Math.round(value));
-        const width = Math.max(3, String(from).length, String(to).length);
-        box.innerHTML = '';
-        box.setAttribute('aria-label', `${to} CC Sets so far`);
-        const cards = Array.from({ length: width }, () => box.appendChild(makeDigit()));
-        const show = (n, ms) => String(n).padStart(width, '0').split('').forEach((d, i) => {
-            if (ms) flipDigit(cards[i], d, ms); else setDigit(cards[i], d);
-        });
+        document.getElementById('calendar').setAttribute('aria-label', `${to} CC Sets so far`);
 
-        show(from, 0);
+        // The page underneath always shows the newest number; pages on top flip away.
+        pages.innerHTML = '';
+        const base = makePage(from, 'base');
+        pages.appendChild(base);
+        const setBase = n => { base.querySelector('.num').textContent = n; };
         saveLastSeen(to);
         if (from === to) return;
 
-        // Flip through the numbers: quick at first, slowing down as it reaches today's total.
+        // Turn pages through the numbers: quick at first, slowing down as it reaches today's total.
         const diff = to - from;
         const steps = Math.min(Math.abs(diff), 24);
-        let t = 500;
+        let shown = from, t = 600;
         for (let k = 1; k <= steps; k++) {
             const p = k / steps;
             const n = k === steps ? to : Math.round(from + diff * (1 - Math.pow(1 - p, 2)));
-            const gap = 70 + 280 * Math.pow(p, 3);
+            const gap = 80 + 300 * Math.pow(p, 3);
             t += gap;
-            setTimeout(() => show(n, Math.max(140, gap * 1.6)), t);
+            setTimeout(() => {
+                if (n === shown) return;
+                const leaving = makePage(shown, 'flipping');   // old page on top...
+                leaving.style.animationDuration = Math.max(220, gap * 1.8) + 'ms';
+                leaving.addEventListener('animationend', () => leaving.remove());
+                setBase(n);                                    // ...new number revealed beneath
+                pages.appendChild(leaving);
+                shown = n;
+            }, t);
         }
-        if (to > from) setTimeout(() => addFlowers(45, true), t + 350);
+        if (to > from) setTimeout(() => addFlowers(45, true), t + 400);
     }
 
     // ======================================================
@@ -320,8 +298,11 @@
                     fill: 'origin',
                     tension: 0.35,
                     cubicInterpolationMode: 'monotone',
-                    pointRadius: 0,
-                    pointHoverRadius: 6,
+                    pointRadius: stacked ? 2.5 : 3.5,          // a dot on every day, so it's clearly hoverable
+                    pointBackgroundColor: '#0b2238',
+                    pointBorderColor: COLORS.gold,
+                    pointBorderWidth: stacked ? 1.5 : 2,
+                    pointHoverRadius: stacked ? 6 : 7,
                     pointHitRadius: 12,
                     pointHoverBackgroundColor: COLORS.goldLight,
                     pointHoverBorderColor: '#0b2238',
@@ -460,13 +441,13 @@
             const small = W <= 600;
 
             // Foam blowing off the high parts of the swell.
-            if (Math.random() < 0.35 * dt) {
+            if (Math.random() < 0.5 * dt) {
                 const x = rand(0, W), c = crestAt(x, tx, tile);
                 if (c.s > 0.4) burst(x, c.y, Math.ceil(rand(1, 3)), small ? 0.55 : 0.7);
             }
             // Every few seconds a wave breaks near the top of a swell: spray + a puff of mist.
             if (now > nextBreak) {
-                nextBreak = now + rand(1600, 3400);
+                nextBreak = now + rand(1000, 2200);
                 let x = rand(0, W);
                 for (let k = 0; k < 14; k++) {
                     const cand = rand(0, W);
