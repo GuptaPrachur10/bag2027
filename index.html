@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=8">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -35,9 +35,7 @@
     </header>
 
     <section class="hero">
-        <div class="label">CC Sets so far</div>
         <div class="lock" id="lock" role="img" aria-label="CC Sets so far"></div>
-        <div class="of-goal">of <b id="goalText">–</b></div>
         <div class="progress"><div id="progressBar"></div></div>
         <div class="stats">
             <span class="pill green"><b id="pct">–</b> done</span>
@@ -181,16 +179,17 @@
             return strip;
         });
 
-        requestAnimationFrame(() => requestAnimationFrame(() => {
+        lock.getBoundingClientRect(); // make sure the start position is laid out
+        setTimeout(() => {
             strips.forEach((strip, i) => {
                 strip.style.transitionDelay = `${i * WHEEL_STAGGER}s`;
                 strip.style.transform = `translateY(calc(var(--cell) * ${0.25 - (SPINS * 10 + digits[i])}))`;
             });
-        }));
+        }, 60);
 
         // When the last wheel clicks into place: a burst of flowers.
         const settleMs = (SPIN_SECONDS + (digits.length - 1) * WHEEL_STAGGER) * 1000;
-        setTimeout(() => addFlowers(45, true), settleMs - 300);
+        setTimeout(() => addFlowers(45, true), settleMs - 240);
     }
 
     // ======================================================
@@ -218,12 +217,11 @@
         
         // Hero
         buildLock(total);
-        document.getElementById('goalText').textContent = `${nf.format(CAMPAIGN.goal)} CC Sets`;
         const pct = CAMPAIGN.goal ? total / CAMPAIGN.goal * 100 : 0;
         document.getElementById('pct').textContent = pct.toFixed(1) + '%';
-        requestAnimationFrame(() => requestAnimationFrame(() => {
+        setTimeout(() => {
             document.getElementById('progressBar').style.width = Math.min(pct, 100) + '%';
-        }));
+        }, 60);
 
         const daysPill = document.getElementById('daysPill');
         if (today < start) {
@@ -237,7 +235,7 @@
         // Footer: when it runs and the goal
         const longDate = ms => fmt(ms, { day: 'numeric', month: 'short', year: 'numeric' });
         document.getElementById('footer').innerHTML =
-            `<b>${longDate(start)}</b> – <b>${longDate(end)}</b><span class="dot">❖</span>Goal <b>${nf.format(CAMPAIGN.goal)} CC Sets</b>`;
+            `<span>${longDate(start)} – ${longDate(end)}</span><span class="dot">❖</span><span>Goal ${nf.format(CAMPAIGN.goal)} CC Sets</span>`;
 
         // Chart: CC Sets per day
         Chart.defaults.font.family = "'Montserrat', sans-serif";
@@ -314,14 +312,14 @@
     }
 
     // Rolling waves (turquoise sea with cream foam, as on the poster).
-    function waveTile(fill, foam) {
-        const crest = 'M0 110 Q180 50 360 110 T720 110 T1080 110 T1440 110';
+    function waveTile(fill, foam, y) {
+        const crest = `M-360 ${y} Q-180 ${y + 60} 0 ${y} T360 ${y} T720 ${y} T1080 ${y} T1440 ${y} T1800 ${y}`;
         return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'>` +
             `<path d='${crest} V200 H0 Z' fill='${fill}'/>` +
             `<path d='${crest}' fill='none' stroke='${foam}' stroke-width='7'/></svg>`);
     }
-    document.getElementById('waveBack').style.backgroundImage = waveTile('#3fb6b2', '#f3ead3');
-    document.getElementById('waveFront').style.backgroundImage = waveTile('#1f7a8c', '#f3ead3');
+    document.getElementById('waveBack').style.backgroundImage = waveTile('#3fb6b2', '#f3ead3', 70);
+    document.getElementById('waveFront').style.backgroundImage = waveTile('#1f7a8c', '#f3ead3', 115);
 
     // Gentle flower shower all the time; more on bigger screens.
     addFlowers(window.innerWidth <= 600 ? 18 : 30, false);
