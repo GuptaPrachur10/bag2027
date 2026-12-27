@@ -3,49 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f4c5c">
     <title>Be A Gardener 2027 · ISKCON London Sankirtan</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Marcellus&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
 
+<!-- Background: holy names in the sky, rolling waves, flower shower -->
+<div class="names" aria-hidden="true">
+    <span style="left:4%;  top:28%; animation-delay:-1s">gaura gaura gaura</span>
+    <span style="right:5%; top:22%; animation-delay:-4s">visvambhara</span>
+    <span style="left:6%;  top:44%; animation-delay:-6s">saci-nandana</span>
+    <span style="right:9%; top:38%; animation-delay:-2s">nimai</span>
+    <span style="right:4%; top:52%; animation-delay:-7s">mayapura-vasi</span>
+    <span style="left:3%;  top:58%; animation-delay:-3s">kali-yuga-pavana</span>
+</div>
+<div class="waves" aria-hidden="true">
+    <div class="wave back" id="waveBack"></div>
+    <div class="wave front" id="waveFront"></div>
+</div>
+<div class="falling" id="falling" aria-hidden="true"></div>
+
 <div class="app">
     <header class="header">
         <img class="logo" src="logo.webp" alt="ISKCON London Sankirtan">
-        <div class="titles">
-            <h1>Be A Gardener</h1>
-            <div class="subtitle">CC Set Campaign 2027</div>
-        </div>
+        <h1>Be A Gardener</h1>
     </header>
 
     <section class="hero">
-        <div class="block counter-block">
-            <div class="label">CC Sets so far</div>
-            <div class="counter-row">
-                <div class="lock" id="lock" role="img" aria-label="CC Sets so far"></div>
-                <div class="of-goal">of <b id="goalText">–</b></div>
-            </div>
-        </div>
-        <div class="block">
-            <div class="label">Progress</div>
-            <div class="value green" id="pct">–</div>
-        </div>
-        <div class="block">
-            <div class="label" id="daysLabel">Days left</div>
-            <div class="value" id="days">–</div>
-        </div>
+        <div class="label">CC Sets so far</div>
+        <div class="lock" id="lock" role="img" aria-label="CC Sets so far"></div>
+        <div class="of-goal">of <b id="goalText">–</b></div>
         <div class="progress"><div id="progressBar"></div></div>
+        <div class="stats">
+            <span class="pill green"><b id="pct">–</b> done</span>
+            <span class="pill" id="daysPill"><b id="days">–</b> days left</span>
+        </div>
     </section>
 
     <section class="chart-panel">
-        <div class="chart-head">
-            <div class="chart-title">CC Sets per day</div>
-            <div class="legend">
-                <span><i class="swatch bar"></i>Day</span>
-                <span><i class="swatch last"></i>Latest</span>
-            </div>
-        </div>
+        <div class="label chart-title">CC Sets per day</div>
         <div class="chart-container"><canvas id="bagChart"></canvas></div>
     </section>
 
@@ -67,14 +68,15 @@
     const DEMO = { enabled: true, today: '2027-02-10' };
 
     const COLORS = {
-        saffron: '#e8741c',
-        marigold: '#f6a821',
-        lotus: '#e0457b',
-        tulasi: '#3f8a3a',
-        ink: '#1b1740',
-        muted: '#7d6a5a',
-        grid: 'rgba(214, 120, 30, 0.10)',
-        tooltipBg: 'rgba(27, 23, 64, 0.95)',
+        goldLight: '#fbe39a',
+        gold: '#f2c14e',
+        goldDeep: '#c8902a',
+        turquoise: '#3fb6b2',
+        text: '#f8f1dc',
+        muted: 'rgba(248, 241, 220, 0.75)',
+        grid: 'rgba(248, 241, 220, 0.08)',
+        tooltipBg: 'rgba(11, 34, 56, 0.96)',
+        tooltipLine: 'rgba(242, 193, 78, 0.6)',
     };
 
     const DAY_MS = 24 * 60 * 60 * 1000;
@@ -90,6 +92,47 @@
         if (DEMO.enabled) return parseUTC(DEMO.today);
         const n = new Date();
         return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+    }
+
+    // ======================================================
+    // FLOWER SHOWER (petals + little marigolds)
+    // ======================================================
+    const FLOWER_COLORS = [
+        ['#f2c14e', '#c8902a'],   // gold
+        ['#ff9f1c', '#d97a00'],   // marigold
+        ['#f48fb1', '#d76a92'],   // garland pink
+        ['#ffffff', '#d9cfb4'],   // jasmine
+        ['#e0457b', '#b02e5c'],   // lotus
+        ['#fbe39a', '#d9b45a'],   // pale gold
+    ];
+    const svgUrl = svg => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    const petalSvg = (f, s) => svgUrl(
+        `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2C17 6 18 14 12 22C6 14 7 6 12 2Z' fill='${f}' stroke='${s}' stroke-width='1.2'/><path d='M12 6V18' stroke='${s}' stroke-width='.8' opacity='.5'/></svg>`);
+    const flowerSvg = (f, s) => {
+        let petals = '';
+        for (let a = 0; a < 360; a += 45) petals += `<ellipse cx='12' cy='6' rx='3.2' ry='5' transform='rotate(${a} 12 12)'/>`;
+        return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='${f}' stroke='${s}' stroke-width='.8'>${petals}</g><circle cx='12' cy='12' r='3.2' fill='${s}'/></svg>`);
+    };
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    function addFlowers(count, once) {
+        const box = document.getElementById('falling');
+        for (let n = 0; n < count; n++) {
+            const [f, s] = FLOWER_COLORS[Math.floor(Math.random() * FLOWER_COLORS.length)];
+            const isFlower = Math.random() < 0.25;
+            const d = once ? rand(4, 7) : rand(10, 18);
+            const el = document.createElement('span');
+            el.className = 'petal' + (once ? ' once' : '');
+            el.style.cssText =
+                `--x:${rand(0, 100).toFixed(1)}%; --d:${d.toFixed(1)}s;` +
+                `--delay:${(once ? rand(0, 1.5) : -rand(0, d)).toFixed(1)}s;` +
+                `--size:${Math.round(isFlower ? rand(16, 24) : rand(12, 19))}px; --drift:${Math.round(rand(-70, 70))}px`;
+            const i = document.createElement('i');
+            i.style.backgroundImage = isFlower ? flowerSvg(f, s) : petalSvg(f, s);
+            el.appendChild(i);
+            if (once) el.addEventListener('animationend', e => { if (e.target === el) el.remove(); });
+            box.appendChild(el);
+        }
     }
 
     // ======================================================
@@ -116,7 +159,9 @@
     // ======================================================
     // ROTARY COUNTER (suitcase-lock wheels)
     // ======================================================
-    const SPINS = 2; // full turns each wheel makes before settling
+    const SPINS = 2;           // full turns before settling
+    const SPIN_SECONDS = 2.4;  // matches .strip transition in style.css
+    const WHEEL_STAGGER = 0.25;
 
     function buildLock(value) {
         const lock = document.getElementById('lock');
@@ -129,7 +174,6 @@
             wheel.className = 'wheel';
             const strip = document.createElement('div');
             strip.className = 'strip';
-            // Digits 0-9 repeated (SPINS + 1) times, plus one extra so the next digit peeks below.
             for (let r = 0; r <= SPINS; r++) for (let d = 0; d <= 9; d++) strip.insertAdjacentHTML('beforeend', `<span>${d}</span>`);
             strip.insertAdjacentHTML('beforeend', '<span>0</span>');
             wheel.appendChild(strip);
@@ -137,14 +181,16 @@
             return strip;
         });
 
-        // Spin into place (left wheel settles first, like dialling a code).
         requestAnimationFrame(() => requestAnimationFrame(() => {
             strips.forEach((strip, i) => {
-                const index = SPINS * 10 + digits[i];
-                strip.style.transitionDelay = `${i * 0.25}s`;
-                strip.style.transform = `translateY(calc(var(--cell) * ${0.25 - index}))`;
+                strip.style.transitionDelay = `${i * WHEEL_STAGGER}s`;
+                strip.style.transform = `translateY(calc(var(--cell) * ${0.25 - (SPINS * 10 + digits[i])}))`;
             });
         }));
+
+        // When the last wheel clicks into place: a burst of flowers.
+        const settleMs = (SPIN_SECONDS + (digits.length - 1) * WHEEL_STAGGER) * 1000;
+        setTimeout(() => addFlowers(45, true), settleMs - 300);
     }
 
     // ======================================================
@@ -156,7 +202,6 @@
         const today = todayUTC();
         const lastReported = Math.min(today - DAY_MS, end); // data is up to yesterday
 
-        // One slot per campaign day; days not reported yet stay empty.
         const days = [];
         for (let ms = start; ms <= end; ms += DAY_MS) days.push(ms);
 
@@ -170,46 +215,41 @@
             cumulative.push(run);
         });
         const total = run;
-        const lastIdx = days.indexOf(lastReported);
-
+        
         // Hero
         buildLock(total);
-        document.getElementById('goalText').textContent = nf.format(CAMPAIGN.goal);
+        document.getElementById('goalText').textContent = `${nf.format(CAMPAIGN.goal)} CC Sets`;
         const pct = CAMPAIGN.goal ? total / CAMPAIGN.goal * 100 : 0;
         document.getElementById('pct').textContent = pct.toFixed(1) + '%';
         requestAnimationFrame(() => requestAnimationFrame(() => {
             document.getElementById('progressBar').style.width = Math.min(pct, 100) + '%';
         }));
 
-        const daysLabel = document.getElementById('daysLabel');
-        const daysValue = document.getElementById('days');
+        const daysPill = document.getElementById('daysPill');
         if (today < start) {
-            daysLabel.textContent = 'Starts in';
-            daysValue.textContent = Math.round((start - today) / DAY_MS) + 'd';
+            daysPill.innerHTML = `Starts in <b>${Math.round((start - today) / DAY_MS)}</b> days`;
         } else if (today > end) {
-            daysLabel.textContent = 'Status';
-            daysValue.textContent = 'Done';
+            daysPill.innerHTML = `<b>Campaign complete</b>`;
         } else {
-            daysValue.textContent = Math.round((end - today) / DAY_MS) + 1;
+            document.getElementById('days').textContent = Math.round((end - today) / DAY_MS) + 1;
         }
 
-        // Footer: when the campaign runs and the goal
+        // Footer: when it runs and the goal
         const longDate = ms => fmt(ms, { day: 'numeric', month: 'short', year: 'numeric' });
         document.getElementById('footer').innerHTML =
-            `Runs <b>${longDate(start)}</b> – <b>${longDate(end)}</b><span class="dot">•</span>Goal <b>${nf.format(CAMPAIGN.goal)} CC Sets</b>`;
+            `<b>${longDate(start)}</b> – <b>${longDate(end)}</b><span class="dot">❖</span>Goal <b>${nf.format(CAMPAIGN.goal)} CC Sets</b>`;
 
         // Chart: CC Sets per day
-        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.font.family = "'Montserrat', sans-serif";
         Chart.defaults.color = COLORS.muted;
         const isPhone = window.innerWidth <= 600;
 
         const barFill = c => {
-            if (c.dataIndex === lastIdx) return COLORS.lotus;
             const area = c.chart.chartArea;
-            if (!area) return COLORS.saffron;
+            if (!area) return COLORS.gold;
             const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
-            g.addColorStop(0, COLORS.marigold);
-            g.addColorStop(1, COLORS.saffron);
+            g.addColorStop(0, COLORS.goldLight);
+            g.addColorStop(1, COLORS.goldDeep);
             return g;
         };
 
@@ -221,8 +261,8 @@
                     label: 'CC Sets',
                     data: perDay,
                     backgroundColor: barFill,
-                    hoverBackgroundColor: COLORS.lotus,
-                    borderRadius: 3,
+                    hoverBackgroundColor: COLORS.turquoise,
+                    borderRadius: 4,
                     categoryPercentage: 0.9,
                     barPercentage: 0.9,
                 }],
@@ -230,18 +270,20 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                animation: { duration: 1000, easing: 'easeOutQuart' },
+                animation: { duration: 1400, easing: 'easeOutQuart', delay: c => c.dataIndex * 12 },
                 interaction: { mode: 'index', intersect: false },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
                         backgroundColor: COLORS.tooltipBg,
-                        titleColor: '#fff7e8',
-                        bodyColor: '#fff7e8',
+                        borderColor: COLORS.tooltipLine,
+                        borderWidth: 1,
+                        titleColor: COLORS.gold,
+                        bodyColor: COLORS.text,
                         padding: 12,
                         cornerRadius: 10,
                         titleFont: { size: 14, weight: 'bold' },
-                        bodyFont: { size: 13, weight: 500 },
+                        bodyFont: { size: 13, weight: 600 },
                         bodySpacing: 6,
                         displayColors: false,
                         filter: c => c.parsed.y !== null,
@@ -258,18 +300,31 @@
                     x: {
                         grid: { display: false },
                         border: { color: COLORS.grid },
-                        ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: isPhone ? 5 : 12, font: { size: isPhone ? 10 : 12, weight: 500 } },
+                        ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: isPhone ? 5 : 12, font: { size: isPhone ? 10 : 12, weight: 600 } },
                     },
                     y: {
                         beginAtZero: true,
                         grid: { color: COLORS.grid },
                         border: { display: false },
-                        ticks: { precision: 0, font: { size: isPhone ? 10 : 12 } },
+                        ticks: { precision: 0, font: { size: isPhone ? 10 : 12, weight: 600 } },
                     },
                 },
             },
         });
     }
+
+    // Rolling waves (turquoise sea with cream foam, as on the poster).
+    function waveTile(fill, foam) {
+        const crest = 'M0 110 Q180 50 360 110 T720 110 T1080 110 T1440 110';
+        return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'>` +
+            `<path d='${crest} V200 H0 Z' fill='${fill}'/>` +
+            `<path d='${crest}' fill='none' stroke='${foam}' stroke-width='7'/></svg>`);
+    }
+    document.getElementById('waveBack').style.backgroundImage = waveTile('#3fb6b2', '#f3ead3');
+    document.getElementById('waveFront').style.backgroundImage = waveTile('#1f7a8c', '#f3ead3');
+
+    // Gentle flower shower all the time; more on bigger screens.
+    addFlowers(window.innerWidth <= 600 ? 18 : 30, false);
 
     loadDaily().then(render).catch(err => {
         console.error('Dashboard error:', err);
