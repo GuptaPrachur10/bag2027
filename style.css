@@ -14,7 +14,7 @@
     --gold:       #f2c14e;
     --gold-light: #fbe39a;
     --gold-deep:  #c8902a;
-    --navy:       rgba(8, 30, 48, 0.78);
+    --navy:       rgba(8, 30, 48, 0.96);
     --navy-solid: #0b2238;
     --line:       rgba(242, 193, 78, 0.45);
     --title:      "Cinzel Decorative", "Cinzel", serif;
@@ -47,13 +47,19 @@ body {
 }
 .names span {
     position: absolute;
+    max-width: 15vw;
     font-family: var(--script);
     font-style: italic;
     font-weight: 600;
-    font-size: clamp(14px, 2.2vh, 22px);
-    color: rgba(11, 34, 56, 0.45);
+    font-size: clamp(20px, 2.8vh, 28px);
+    line-height: 1.1;
+    color: var(--cream);
+    text-shadow: 0 2px 6px rgba(8, 30, 48, 0.85), 0 0 2px rgba(8, 30, 48, 0.9);
+    opacity: 0.9;
     animation: float 9s ease-in-out infinite alternate;
 }
+/* Only where there is free space beside the content */
+@media (max-width: 1299px) { .names { display: none; } }
 @keyframes float {
     from { transform: translateY(-6px); }
     to   { transform: translateY(6px); }
@@ -66,21 +72,23 @@ body {
     height: 26vh;
     z-index: 0;
     pointer-events: none;
+    /* fill under the front wave so no gaps ever show at the very bottom */
+    background: linear-gradient(180deg, transparent 80%, #1f7a8c 80%);
 }
 .wave {
     position: absolute;
     left: 0; bottom: 0;
-    width: 200%;
+    width: 300%;
     height: 100%;
     background-repeat: repeat-x;
-    background-size: 50% 100%;
+    background-size: 33.3333% 100%;
     animation: roll linear infinite;
 }
-.wave.back  { opacity: 0.55; animation-duration: 26s; bottom: 6vh; }
+.wave.back  { opacity: 0.55; animation-duration: 26s; }
 .wave.front { animation-duration: 16s; animation-direction: reverse; }
 @keyframes roll {
     from { transform: translateX(0); }
-    to   { transform: translateX(-50%); }
+    to   { transform: translateX(-33.3333%); }
 }
 
 /* ---------- Flower shower ---------- */
@@ -283,8 +291,6 @@ body {
     background: var(--navy);
     border: 1px solid var(--line);
     box-shadow: 0 10px 30px rgba(10, 42, 58, 0.45);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
 }
 .chart-panel .label { color: var(--gold); margin-bottom: 4px; }
 .chart-container { position: relative; flex: 1; min-height: 0; }
@@ -307,7 +313,7 @@ body {
 
 /* ---------- Phone ---------- */
 @media (max-width: 600px) {
-    .names span:nth-child(n+4) { display: none; }
-    .footer { letter-spacing: 0.5px; }
-    .footer .dot { margin: 0 6px; }
+    .footer { letter-spacing: 0.5px; line-height: 1.5; }
+    .footer span { display: block; }
+    .footer .dot { display: none; }
 }
