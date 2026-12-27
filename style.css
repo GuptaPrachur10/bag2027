@@ -27,7 +27,7 @@
     --sans:       "Montserrat", system-ui, sans-serif;
 
     --sea-row:    clamp(64px, 11vh, 100px);   /* bottom strip where the waves and ribbon live */
-    --cal-h:      clamp(78px, 13vh, 110px);   /* desk-calendar page height */
+    --digit-h:    clamp(52px, 9vh, 76px);     /* flip counter card height */
 }
 
 * { box-sizing: border-box; }
@@ -193,89 +193,61 @@ body {
     text-transform: uppercase;
 }
 
-/* ---------- Desk calendar counter ----------
-   Paper pages hanging from rings; each page lifts up and over the top
-   to reveal the next number underneath. */
-.calendar {
+/* ---------- Flip counter (split-flap calendar style) ---------- */
+.counter {
+    display: inline-flex;
+    gap: calc(var(--digit-h) * 0.1);
+}
+.flip {
     position: relative;
-    padding-top: calc(var(--cal-h) * 0.09);        /* room for the rings */
-    perspective: calc(var(--cal-h) * 6);
-    filter: drop-shadow(0 8px 16px rgba(8, 30, 48, 0.5));
+    width: calc(var(--digit-h) * 0.72);
+    height: var(--digit-h);
+    perspective: calc(var(--digit-h) * 5);
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: calc(var(--digit-h) * 0.72);
+    filter: drop-shadow(0 6px 12px rgba(8, 30, 48, 0.5));
 }
-.rings {
+.flip .half,
+.flip .flap {
     position: absolute;
-    top: 0; left: 12%; right: 12%;
-    display: flex;
-    justify-content: space-between;
-    z-index: 5;
-}
-.rings i {
-    width: calc(var(--cal-h) * 0.07);
-    height: calc(var(--cal-h) * 0.2);
-    border-radius: 999px;
-    background: linear-gradient(90deg, #6b7280, #e5e7eb 45%, #9ca3af 70%, #4b5563);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-.pages {
-    position: relative;
-    min-width: calc(var(--cal-h) * 1.25);
-    height: var(--cal-h);
-}
-.page {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    border-radius: calc(var(--cal-h) * 0.06);
+    left: 0; right: 0;
+    height: 50%;
     overflow: hidden;
-    background: linear-gradient(180deg, #fffaf0 0%, #f6edd6 100%);
-    box-shadow: inset 0 -2px 0 rgba(120, 90, 30, 0.15);
-    transform-origin: 50% 0;
-    backface-visibility: hidden;
+    background: #0e2c42;
+    border: 1px solid rgba(242, 193, 78, 0.5);
 }
-.page.base {                       /* a hint of more pages stacked behind */
-    position: relative;
-    height: 100%;
-    box-shadow:
-        inset 0 -2px 0 rgba(120, 90, 30, 0.15),
-        0 2px 0 #e9dfc4, 0 4px 0 #ddd1b2;
-}
-.page .band {
-    flex: 0 0 26%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(180deg, #0f3a52, #0b2238);
-    border-bottom: 2px solid var(--gold);
-    font-family: var(--serif);
-    font-weight: 700;
-    font-size: calc(var(--cal-h) * 0.12);
-    letter-spacing: 0.18em;
-    padding-left: 0.18em;
+.flip .top,
+.flip .flap.top    { top: 0;    border-bottom: none; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #123650, #0e2c42); }
+.flip .bottom,
+.flip .flap.bottom { bottom: 0; border-top: none;    border-radius: 0 0 8px 8px; background: linear-gradient(180deg, #0b2335, #0e2c42); }
+.flip span {
+    position: absolute;
+    left: 0; right: 0;
+    height: 200%;                  /* full card height, so each half shows its half of the digit */
+    line-height: var(--digit-h);
+    text-align: center;
     color: var(--gold);
-    text-transform: uppercase;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
-.page .num {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 calc(var(--cal-h) * 0.14);
-    font-family: var(--serif);
-    font-weight: 700;
-    font-size: calc(var(--cal-h) * 0.52);
-    line-height: 1;
-    color: var(--navy-solid);
-    font-variant-numeric: tabular-nums;
+.flip .top span    { top: 0; }
+.flip .bottom span { bottom: 0; }
+.flip .flap { backface-visibility: hidden; z-index: 2; }
+.flip .flap.top    { transform-origin: 50% 100%; animation: flapDown ease-in forwards; }
+.flip .flap.bottom { transform-origin: 50% 0;    transform: rotateX(90deg); animation: flapUp ease-out forwards; }
+.flip .flap.top span    { top: 0; }
+.flip .flap.bottom span { bottom: 0; }
+.flip::after {                     /* the hinge line across the middle */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background: rgba(4, 16, 26, 0.85);
+    z-index: 3;
 }
-.page.flipping {
-    z-index: 4;
-    animation: pageFlip ease-in forwards;
-}
-@keyframes pageFlip {
-    0%   { transform: rotateX(0deg);   filter: brightness(1); }
-    100% { transform: rotateX(100deg); filter: brightness(0.75); }
-}
+@keyframes flapDown { from { transform: rotateX(0); }    to { transform: rotateX(-90deg); } }
+@keyframes flapUp   { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
 
 /* ---------- Progress + badges ---------- */
 .progress {
@@ -353,7 +325,7 @@ body {
 @media (min-width: 900px) and (min-aspect-ratio: 6/5) {
     :root {
         --sea-row: clamp(70px, 13vh, 130px);
-        --cal-h: clamp(110px, 22vh, 220px);
+        --digit-h: clamp(64px, 14vh, 140px);
     }
     body {
         background:
