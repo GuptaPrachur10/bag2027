@@ -1,7 +1,12 @@
 /* ==========================================================
    Be A Gardener 2027 · styled after the "Gaura's MSF" poster
-   Teal ocean, cream foam waves, golden halo glow,
-   gold Cinzel lettering, deep-navy ribbon and panels.
+   Teal ocean, cream foam, gold Cinzel lettering, navy panels.
+
+   Layouts
+   - Phone / portrait (default): stacked. Header row, flip counter,
+     progress, chart (fills the rest), sea with the ribbon.
+   - Desktop / landscape: two columns. Left: logo, title, counter,
+     progress. Right: the chart at full height. Sea + ribbon below.
    ========================================================== */
 :root {
     --sea-top:    #1d6b78;
@@ -10,69 +15,60 @@
     --turquoise:  #3fb6b2;
     --foam:       #f3ead3;
     --cream:      #f8f1dc;
-    --muted:      rgba(248, 241, 220, 0.75);
+    --muted:      rgba(248, 241, 220, 0.78);
     --gold:       #f2c14e;
     --gold-light: #fbe39a;
     --gold-deep:  #c8902a;
-    --navy:       rgba(8, 30, 48, 0.96);
+    --navy:       rgba(8, 30, 48, 0.94);
     --navy-solid: #0b2238;
     --line:       rgba(242, 193, 78, 0.45);
     --serif:      "Cinzel", serif;
     --script:     "Cormorant Garamond", serif;
     --sans:       "Montserrat", system-ui, sans-serif;
+
+    --sea-row:    clamp(64px, 11vh, 100px);   /* bottom strip where the waves and ribbon live */
+    --digit-h:    clamp(52px, 9vh, 76px);     /* flip counter card height */
 }
 
 * { box-sizing: border-box; }
-
 html, body { margin: 0; height: 100%; }
 
 body {
     font-family: var(--sans);
     color: var(--cream);
     background:
-        radial-gradient(ellipse 34% 22% at 50% 7%, rgba(255, 224, 138, 0.85) 0%, rgba(242, 180, 90, 0.35) 45%, rgba(242, 180, 90, 0) 100%),
-        linear-gradient(180deg, var(--sea-top) 0%, var(--sea) 45%, var(--sea-deep) 100%);
+        radial-gradient(ellipse 70% 18% at 50% 0%, rgba(255, 224, 138, 0.45) 0%, rgba(255, 224, 138, 0) 100%),
+        linear-gradient(180deg, var(--sea-top) 0%, var(--sea) 50%, var(--sea-deep) 100%);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     overflow: hidden; /* always exactly one screen */
 }
 
-/* ---------- Background: holy names drifting in the sky ---------- */
-.names {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-}
+/* ---------- Background: holy names (only where there is free space) ---------- */
+.names { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none; }
 .names span {
     position: absolute;
-    max-width: 15vw;
+    max-width: 12vw;
     font-family: var(--script);
     font-style: italic;
     font-weight: 600;
-    font-size: clamp(20px, 2.8vh, 28px);
-    line-height: 1.1;
+    font-size: clamp(20px, 2.6vh, 28px);
     color: var(--cream);
-    text-shadow: 0 2px 6px rgba(8, 30, 48, 0.85), 0 0 2px rgba(8, 30, 48, 0.9);
-    opacity: 0.9;
+    text-shadow: 0 2px 6px rgba(8, 30, 48, 0.85);
+    opacity: 0.85;
     animation: float 9s ease-in-out infinite alternate;
 }
-/* Only where there is free space beside the content */
-@media (max-width: 1299px) { .names { display: none; } }
-@keyframes float {
-    from { transform: translateY(-6px); }
-    to   { transform: translateY(6px); }
-}
+@keyframes float { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+@media (min-width: 1700px) { .names { display: block; } }
 
-/* ---------- Background: rolling waves at the bottom ---------- */
+/* ---------- Background: rolling sea ---------- */
 .waves {
     position: fixed;
     left: 0; right: 0; bottom: 0;
-    height: clamp(110px, 22vh, 240px);
+    height: calc(var(--sea-row) * 1.6);
     z-index: 0;
     pointer-events: none;
-    /* fill under the front wave so no gaps ever show at the very bottom */
-    background: linear-gradient(180deg, transparent 80%, #1f7a8c 80%);
+    background: linear-gradient(180deg, transparent 85%, #1f7a8c 85%);   /* no gaps at the very bottom */
 }
 .wave {
     position: absolute;
@@ -83,30 +79,22 @@ body {
     background-size: var(--tile) 100%;
     animation: roll linear infinite;
 }
-.wave.back  { --tile: 1700px; opacity: 0.55; animation-duration: 40s; }
-.wave.front { --tile: 2300px; animation-duration: 28s; animation-direction: reverse; }
-@keyframes roll {
-    from { transform: translateX(0); }
-    to   { transform: translateX(calc(-1 * var(--tile))); }
-}
+.wave.back  { --tile: 1300px; opacity: 0.55; animation-duration: 34s; }
+.wave.mid   { --tile: 1700px; opacity: 0.85; animation-duration: 26s; animation-direction: reverse; }
+.wave.front { --tile: 2100px; animation-duration: 20s; animation-direction: reverse; }
+@keyframes roll { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--tile))); } }
 
-/* ---------- Sea spray (droplets drawn by script) ---------- */
+/* ---------- Sea spray (drawn by script) ---------- */
 .spray {
     position: fixed;
     left: 0; bottom: 0;
     width: 100%;
-    z-index: 2;            /* above the page so splashes show over the edges of panels */
+    z-index: 2;
     pointer-events: none;
 }
 
 /* ---------- Flower shower ---------- */
-.falling {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
+.falling { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .petal {
     position: absolute;
     top: -40px;
@@ -132,145 +120,137 @@ body {
     100% { transform: translateX(18px) rotate(40deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .falling, .names span, .wave { animation: none; }
     .falling { display: none; }
+    .wave, .names span { animation: none; }
 }
 
-/* ---------- Page: one centred column that fits the screen ---------- */
+/* ==========================================================
+   PAGE (phone / portrait first)
+   ========================================================== */
 .app {
     position: relative;
     z-index: 1;
     height: 100vh;
     height: 100dvh;
-    max-width: 1100px;
     margin: 0 auto;
-    padding: clamp(10px, 2vh, 24px) clamp(12px, 3vw, 32px) clamp(10px, 2vh, 20px);
+    padding: 10px 10px 0;
     display: grid;
-    grid-template-rows: auto auto 1fr auto;
-    justify-items: center;
-    align-items: center;
-    gap: clamp(6px, 1.4vh, 16px);
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr) var(--sea-row);
+    grid-template-areas: "side" "chart" "foot";
+    row-gap: 10px;
     text-align: center;
 }
 
-/* ---------- Header ---------- */
-.header {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(10px, 2vw, 22px);
-}
-.logo {
-    height: clamp(56px, 11vh, 120px);
-    width: auto;
-    filter: drop-shadow(0 6px 16px rgba(10, 42, 58, 0.45));
-}
-/* Title: small script "be a" over a spaced gold "GARDENER" */
-.title {
-    margin: 0;
+.side {
+    grid-area: side;
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 8px;
+    min-height: 0;
+}
+
+/* Header: logo | title | equal spacer, so the title is truly centred */
+.header {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 64px 1fr 64px;
+    align-items: center;
+}
+.logo {
+    width: 64px;
+    height: auto;
+    filter: drop-shadow(0 4px 10px rgba(8, 30, 48, 0.5));
+}
+.title {
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0.35em;
     line-height: 1;
+    text-shadow: 0 2px 6px rgba(8, 30, 48, 0.8);
 }
 .title-small {
     font-family: var(--script);
     font-style: italic;
-    font-weight: 500;
-    font-size: clamp(18px, 3vh, 30px);
-    letter-spacing: 1px;
-    color: var(--cream);
-    text-shadow: 0 2px 8px rgba(8, 30, 48, 0.7);
-    margin-bottom: 0.05em;
+    font-weight: 600;
+    font-size: 20px;
+    color: var(--gold-light);
 }
 .title-big {
     font-family: var(--serif);
     font-weight: 700;
-    font-size: clamp(30px, 6vh, 60px);
-    letter-spacing: 0.14em;
-    padding-left: 0.14em;          /* keeps the spaced word optically centred */
+    font-size: 28px;
+    letter-spacing: 0.12em;
+    margin-right: -0.12em;         /* trailing letter-space doesn't push it off-centre */
     text-transform: uppercase;
-    background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 55%, var(--gold-deep) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 2px 3px rgba(8, 30, 48, 0.75));
+    color: var(--gold);
 }
 
-/* ---------- Hero: counter, progress, stats ---------- */
-.hero {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: clamp(5px, 1vh, 10px);
-    width: 100%;
-}
-.label {
-    font-family: var(--serif);
-    font-size: clamp(12px, 1.8vh, 16px);
-    font-weight: 800;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--navy-solid);
-}
-.of-goal {
-    font-family: var(--serif);
-    font-size: clamp(14px, 2.2vh, 20px);
-    font-weight: 700;
-    color: var(--navy-solid);
-}
-.of-goal b { color: var(--navy-solid); font-weight: 800; }
-
-/* Rotary counter: slim navy reels with gold numerals; neighbours fade out */
-.lock {
-    --cell: clamp(44px, 8.5vh, 84px);
+/* ---------- Flip counter (split-flap calendar style) ---------- */
+.counter {
     display: inline-flex;
-    gap: calc(var(--cell) * 0.14);
+    gap: calc(var(--digit-h) * 0.1);
 }
-.wheel {
+.flip {
     position: relative;
-    width: calc(var(--cell) * 0.78);
-    height: calc(var(--cell) * 1.3);
-    border-radius: calc(var(--cell) * 0.16);
-    background: linear-gradient(180deg, #071a2a 0%, #0f3448 50%, #071a2a 100%);
-    border: 1px solid rgba(242, 193, 78, 0.55);
-    box-shadow:
-        inset 0 0 calc(var(--cell) * 0.25) rgba(0, 0, 0, 0.55),
-        0 8px 22px rgba(8, 30, 48, 0.45);
-    overflow: hidden;
-}
-.reel {
-    position: absolute;
-    inset: 0;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
-}
-.strip {
-    position: absolute;
-    left: 0; right: 0; top: 0;
-    transition: transform 2.4s cubic-bezier(0.12, 0.8, 0.2, 1);
-    will-change: transform;
-}
-.strip span {
-    display: block;
-    height: var(--cell);
-    line-height: var(--cell);
+    width: calc(var(--digit-h) * 0.72);
+    height: var(--digit-h);
+    perspective: calc(var(--digit-h) * 5);
     font-family: var(--serif);
-    font-size: calc(var(--cell) * 0.66);
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    background: linear-gradient(180deg, var(--gold-light) 20%, var(--gold) 60%, var(--gold-deep) 90%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-size: calc(var(--digit-h) * 0.72);
+    filter: drop-shadow(0 6px 12px rgba(8, 30, 48, 0.5));
 }
+.flip .half,
+.flip .flap {
+    position: absolute;
+    left: 0; right: 0;
+    height: 50%;
+    overflow: hidden;
+    background: #0e2c42;
+    border: 1px solid rgba(242, 193, 78, 0.5);
+}
+.flip .top,
+.flip .flap.top    { top: 0;    border-bottom: none; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #123650, #0e2c42); }
+.flip .bottom,
+.flip .flap.bottom { bottom: 0; border-top: none;    border-radius: 0 0 8px 8px; background: linear-gradient(180deg, #0b2335, #0e2c42); }
+.flip span {
+    position: absolute;
+    left: 0; right: 0;
+    height: 200%;                  /* full card height, so each half shows its half of the digit */
+    line-height: var(--digit-h);
+    text-align: center;
+    color: var(--gold);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.flip .top span    { top: 0; }
+.flip .bottom span { bottom: 0; }
+.flip .flap { backface-visibility: hidden; z-index: 2; }
+.flip .flap.top    { transform-origin: 50% 100%; animation: flapDown ease-in forwards; }
+.flip .flap.bottom { transform-origin: 50% 0;    transform: rotateX(90deg); animation: flapUp ease-out forwards; }
+.flip .flap.top span    { top: 0; }
+.flip .flap.bottom span { bottom: 0; }
+.flip::after {                     /* the hinge line across the middle */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background: rgba(4, 16, 26, 0.85);
+    z-index: 3;
+}
+@keyframes flapDown { from { transform: rotateX(0); }    to { transform: rotateX(-90deg); } }
+@keyframes flapUp   { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
 
+/* ---------- Progress + badges ---------- */
 .progress {
-    width: min(460px, 86%);
-    height: 10px;
-    border-radius: 10px;
-    background: rgba(11, 34, 56, 0.45);
+    width: min(420px, 90%);
+    height: 8px;
+    border-radius: 8px;
+    background: rgba(11, 34, 56, 0.55);
     border: 1px solid var(--line);
     overflow: hidden;
 }
@@ -278,71 +258,105 @@ body {
     height: 100%;
     width: 0;
     background: linear-gradient(90deg, var(--turquoise), var(--gold-light), var(--gold));
-    box-shadow: 0 0 12px rgba(255, 224, 138, 0.7);
+    box-shadow: 0 0 10px rgba(255, 224, 138, 0.7);
     transition: width 2.4s cubic-bezier(0.12, 0.8, 0.2, 1);
 }
-
-.stats {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-}
+.stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .pill {
-    font-family: var(--sans);
-    font-size: clamp(12px, 1.8vh, 15px);
+    font-size: 12px;
     font-weight: 600;
-    padding: 4px 14px;
+    padding: 3px 12px;
     border-radius: 999px;
-    color: var(--cream);
     background: var(--navy);
     border: 1px solid var(--line);
 }
 .pill b { color: var(--gold); font-weight: 700; }
 
-/* ---------- Chart: navy panel like the poster's info boxes ---------- */
+/* ---------- Chart ---------- */
 .chart-panel {
-    width: 100%;
-    height: 100%;
+    grid-area: chart;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    padding: clamp(8px, 1.6vh, 16px) clamp(8px, 1.6vw, 18px) clamp(6px, 1.2vh, 12px);
-    border-radius: 16px;
+    padding: 8px 6px 4px;
+    border-radius: 14px;
     background: var(--navy);
     border: 1px solid var(--line);
-    box-shadow: 0 10px 30px rgba(10, 42, 58, 0.45);
+    box-shadow: 0 10px 30px rgba(8, 30, 48, 0.45);
 }
-.chart-panel .label { color: var(--gold); margin-bottom: 4px; }
+.chart-title {
+    font-family: var(--serif);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 2px;
+}
 .chart-container { position: relative; flex: 1; min-height: 0; }
 
-/* ---------- Footer: the poster's ribbon banner ---------- */
+/* ---------- Footer ribbon, floating on the sea ---------- */
 .footer {
+    grid-area: foot;
+    align-self: center;
+    justify-self: center;
     font-family: var(--serif);
-    font-size: clamp(12px, 1.9vh, 16px);
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 1px;
+    letter-spacing: 0.5px;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--gold);
     background: var(--navy-solid);
     border: 2px solid var(--gold);
     border-radius: 6px;
-    padding: 6px clamp(14px, 3vw, 28px);
-    box-shadow: 0 6px 18px rgba(10, 42, 58, 0.5);
+    padding: 5px 12px;
+    box-shadow: 0 6px 18px rgba(8, 30, 48, 0.5);
 }
-.footer .dot { margin: 0 10px; }
+.footer .dot { margin: 0 6px; }
 
-/* ---------- Phone ---------- */
-@media (max-width: 600px) {
-    .app { padding: 10px 8px 10px; gap: 8px; }
-    .logo { height: 64px; }
-    .title-small { font-size: 18px; }
-    .title-big { font-size: 30px; letter-spacing: 0.1em; padding-left: 0.1em; }
-    .lock { --cell: clamp(36px, 6.2vh, 54px); }
-    .progress { width: 92%; }
-    .pill { font-size: 12px; padding: 3px 12px; }
-    .chart-panel { padding: 8px 4px 4px; border-radius: 12px; }
-    .chart-panel .label { font-size: 11px; margin-bottom: 2px; }
-    .footer { font-size: 11px; letter-spacing: 0.4px; padding: 5px 12px; }
-    .footer .dot { margin: 0 6px; }
+/* ==========================================================
+   DESKTOP / LANDSCAPE: two columns
+   ========================================================== */
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+    :root {
+        --sea-row: clamp(70px, 13vh, 130px);
+        --digit-h: clamp(64px, 14vh, 140px);
+    }
+    body {
+        background:
+            radial-gradient(ellipse 30% 30% at 20% 18%, rgba(255, 224, 138, 0.4) 0%, rgba(255, 224, 138, 0) 100%),
+            linear-gradient(180deg, var(--sea-top) 0%, var(--sea) 50%, var(--sea-deep) 100%);
+        background-attachment: fixed;
+    }
+    .app {
+        max-width: 1500px;
+        padding: clamp(14px, 2.5vh, 28px) clamp(16px, 2.5vw, 40px) 0;
+        grid-template-columns: minmax(300px, 34%) 1fr;
+        grid-template-rows: minmax(0, 1fr) var(--sea-row);
+        grid-template-areas: "side chart" "foot foot";
+        column-gap: clamp(16px, 2.5vw, 40px);
+        row-gap: clamp(8px, 1.5vh, 16px);
+    }
+    .side {
+        justify-content: center;
+        gap: clamp(10px, 2.2vh, 24px);
+    }
+    .header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(6px, 1.2vh, 12px);
+    }
+    .header-spacer { display: none; }
+    .logo { width: auto; height: clamp(80px, 18vh, 180px); }
+    .title { flex-direction: column; align-items: center; gap: 0.1em; }
+    .title-small { font-size: clamp(20px, 3.4vh, 34px); }
+    .title-big { font-size: clamp(30px, 5.6vh, 58px); letter-spacing: 0.14em; margin-right: -0.14em; }
+    .progress { height: 10px; }
+    .pill { font-size: clamp(12px, 1.8vh, 15px); padding: 4px 14px; }
+    .chart-panel { padding: clamp(10px, 2vh, 18px) clamp(10px, 1.4vw, 20px) clamp(6px, 1.2vh, 12px); border-radius: 18px; }
+    .chart-title { font-size: clamp(12px, 1.8vh, 15px); margin-bottom: 6px; }
+    .footer { font-size: clamp(12px, 1.9vh, 16px); letter-spacing: 1px; padding: 6px clamp(14px, 2vw, 28px); }
+    .footer .dot { margin: 0 10px; }
 }
