@@ -1,0 +1,257 @@
+/* ==========================================================
+   Be A Gardener 2027 · "Gaura" palette (matches the logo)
+   Golden Gaura, saffron & marigold, lotus-pink cloth & garland,
+   Sankirtan yellow, deep indigo band, on warm sandalwood.
+   ========================================================== */
+:root {
+    --bg:        #fff7e8;   /* sandalwood cream */
+    --bg-glow:   #ffe2a8;   /* golden glow */
+    --panel:     #fffdf7;
+    --border:    rgba(214, 120, 30, 0.18);
+    --ink:       #1b1740;   /* deep indigo (logo band) */
+    --muted:     #7d6a5a;
+    --saffron:   #e8741c;
+    --marigold:  #f6a821;
+    --yellow:    #ffd60a;   /* "Sankirtan" yellow */
+    --gold:      #d9a521;
+    --lotus:     #e0457b;   /* cloth / garland pink */
+    --tulasi:    #3f8a3a;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+    font-family: "Inter", sans-serif;
+    color: var(--ink);
+    background:
+        radial-gradient(ellipse at 50% -10%, var(--bg-glow) 0%, rgba(255, 226, 168, 0) 60%),
+        var(--bg);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden; /* always fits the screen; nothing scrolls */
+}
+
+/* One screen: header, hero (counter), chart (fills the rest), footer */
+.app {
+    height: 100vh;
+    height: 100dvh;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: clamp(10px, 2.2vh, 26px) clamp(12px, 3vw, 32px) clamp(8px, 1.6vh, 18px);
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: clamp(8px, 1.8vh, 18px);
+}
+
+/* ---------- Header ---------- */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 2vw, 22px);
+}
+
+.logo {
+    height: clamp(56px, 11vh, 110px);
+    width: auto;
+    filter: drop-shadow(0 4px 10px rgba(27, 23, 64, 0.18));
+}
+
+.header h1 {
+    font-family: "Marcellus", serif;
+    font-weight: 400;
+    font-size: clamp(26px, 5vh, 46px);
+    line-height: 1.05;
+    margin: 0;
+    background: linear-gradient(135deg, var(--saffron), var(--marigold) 55%, var(--lotus));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+    margin-top: 4px;
+    font-size: clamp(11px, 1.7vh, 15px);
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+/* ---------- Panels ---------- */
+.hero,
+.chart-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(232, 116, 28, 0.08);
+}
+
+/* ---------- Hero: rotary counter + KPIs ---------- */
+.hero {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr;
+    align-items: center;
+    padding: clamp(12px, 2.2vh, 24px) clamp(12px, 2.5vw, 32px);
+    row-gap: clamp(10px, 1.6vh, 16px);
+    text-align: center;
+}
+
+.hero > .block + .block { border-left: 1px solid var(--border); }
+
+.label {
+    font-size: clamp(10px, 1.5vh, 13px);
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.6px;
+    margin-bottom: clamp(6px, 1vh, 10px);
+}
+
+.value {
+    font-size: clamp(24px, 4.6vh, 44px);
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+.value.green { color: var(--tulasi); }
+
+.counter-row {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(8px, 1.2vw, 14px);
+}
+
+.of-goal {
+    font-size: clamp(14px, 2.4vh, 22px);
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+}
+.of-goal b { color: var(--ink); }
+
+/* Suitcase-style combination wheels */
+.lock {
+    --cell: clamp(40px, 7.5vh, 72px);   /* height of one digit */
+    display: inline-flex;
+    gap: calc(var(--cell) * 0.1);
+    padding: calc(var(--cell) * 0.12);
+    background: linear-gradient(180deg, #d9a521, #b8860b 50%, #d9a521);
+    border-radius: calc(var(--cell) * 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 14px rgba(27, 23, 64, 0.25);
+}
+
+.wheel {
+    position: relative;
+    width: calc(var(--cell) * 0.78);
+    height: calc(var(--cell) * 1.5);    /* shows the digit plus hints of its neighbours */
+    overflow: hidden;
+    border-radius: calc(var(--cell) * 0.12);
+    background: linear-gradient(180deg, #0b0a1f 0%, #2a2560 50%, #0b0a1f 100%);
+}
+
+/* Cylinder shading: darker top & bottom, glossy middle */
+.wheel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(180deg,
+            rgba(11, 10, 31, 0.95) 0%,
+            rgba(11, 10, 31, 0.15) 30%,
+            rgba(255, 255, 255, 0.06) 50%,
+            rgba(11, 10, 31, 0.15) 70%,
+            rgba(11, 10, 31, 0.95) 100%);
+}
+
+.strip {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    transform: translateY(calc(var(--cell) * 0.25));
+    transition: transform 2.4s cubic-bezier(0.12, 0.8, 0.2, 1);
+    will-change: transform;
+}
+
+.strip span {
+    display: block;
+    height: var(--cell);
+    line-height: var(--cell);
+    text-align: center;
+    font-size: calc(var(--cell) * 0.72);
+    font-weight: 800;
+    color: #fff7e8;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Progress bar under the hero */
+.progress {
+    grid-column: 1 / -1;
+    height: 10px;
+    background: rgba(232, 116, 28, 0.12);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.progress > div {
+    height: 100%;
+    width: 0;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--saffron), var(--marigold), var(--tulasi));
+    transition: width 2.4s cubic-bezier(0.12, 0.8, 0.2, 1);
+}
+
+/* ---------- Chart ---------- */
+.chart-panel {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(10px, 1.8vh, 18px) clamp(8px, 1.6vw, 20px) clamp(6px, 1.2vh, 12px);
+}
+
+.chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-bottom: 6px;
+}
+.chart-title {
+    font-size: clamp(12px, 1.8vh, 15px);
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.legend {
+    display: flex;
+    gap: 14px;
+    font-size: clamp(11px, 1.5vh, 13px);
+    color: var(--muted);
+}
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.swatch.bar  { background: linear-gradient(180deg, var(--marigold), var(--saffron)); }
+.swatch.last { background: var(--lotus); }
+
+.chart-container { position: relative; flex: 1; min-height: 0; }
+
+/* ---------- Footer ---------- */
+.footer {
+    text-align: center;
+    font-size: clamp(12px, 1.7vh, 15px);
+    color: var(--muted);
+}
+.footer b { color: var(--ink); }
+.footer .dot { color: var(--saffron); margin: 0 8px; }
+
+/* ---------- Phone ---------- */
+@media (max-width: 600px) {
+    .hero { grid-template-columns: 1fr 1fr; }
+    .hero > .counter-block { grid-column: 1 / -1; }
+    .hero > .block + .block { border-left: none; }
+    .hero > .block:nth-child(3) { border-left: 1px solid var(--border); }
+    .header { gap: 10px; }
+    .footer .dot { margin: 0 5px; }
+}
