@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="stylesheet" href="style.css?v=15">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -35,10 +35,7 @@
             <span class="header-spacer"></span>
         </header>
 
-        <div class="calendar" role="img" aria-label="CC Sets so far" id="calendar">
-            <div class="rings"><i></i><i></i><i></i><i></i></div>
-            <div class="pages" id="pages"></div>
-        </div>
+        <div class="counter" id="counter" role="img" aria-label="CC Sets so far"></div>
         <div class="progress"><div id="progressBar"></div></div>
         <div class="stats">
             <span class="pill"><b id="pct">–</b> done</span>
@@ -175,48 +172,77 @@
         try { localStorage.setItem(LAST_SEEN_KEY, String(v)); } catch (e) { /* private mode etc. */ }
     }
 
-    // A calendar page showing a number.
-    function makePage(n, cls) {
+    function makeDigit() {
         const el = document.createElement('div');
-        el.className = 'page ' + cls;
-        el.innerHTML = `<div class="band">CC Sets</div><div class="num">${n}</div>`;
+        el.className = 'flip';
+        el.innerHTML = '<div class="half top"><span></span></div><div class="half bottom"><span></span></div>';
         return el;
     }
+    function setDigit(el, d) {
+        el.querySelectorAll('.half span').forEach(s => { s.textContent = d; });
+        el.dataset.d = d;
+    }
+    // Flip one card from its current digit to d: top flap falls, then bottom flap lands.
+    function flipDigit(el, d, ms) {
+        const old = el.dataset.d;
+        if (old === d) return;
+        el.querySelectorAll('.flap').forEach(f => f.remove()); // finish any flip still running
+        const top = el.querySelector('.half.top span');
+        const bottom = el.querySelector('.half.bottom span');
+        top.textContent = d;      // revealed behind the falling flap
+        bottom.textContent = old; // covered when the new bottom flap lands
 
-    function runCounter(value) {
-        const pages = document.getElementById('pages');
-        const from = Math.max(0, readLastSeen());
+        const half = Math.round(ms / 2);
+        const flapTop = document.createElement('div');
+        flapTop.className = 'flap top';
+        flapTop.innerHTML = `<span>${old}</span>`;
+        flapTop.style.animationDuration = half + 'ms';
+        const flapBottom = document.createElement('div');
+        flapBottom.className = 'flap bottom';
+        flapBottom.innerHTML = `<span>${d}</span>`;
+        flapBottom.style.animationDuration = half + 'ms';
+        flapBottom.style.animationDelay = half + 'ms';
+        flapBottom.addEventListener('animationend', () => {
+            bottom.textContent = d;
+            flapTop.remove();
+            flapBottom.remove();
+        });
+        el.append(flapTop, flapBottom);
+        el.dataset.d = d;
+    }
+
+    // latestDay = CC Sets on the most recent day, used when nothing changed since the last visit.
+    function runCounter(value, latestDay) {
+        const box = document.getElementById('counter');
         const to = Math.max(0, Math.round(value));
-        document.getElementById('calendar').setAttribute('aria-label', `${to} CC Sets so far`);
+        let from = Math.max(0, readLastSeen());
+        // Nothing new since this browser's last visit: replay the most recent day being added,
+        // so the cards always move on a refresh.
+        if (from === to) from = Math.max(0, to - (latestDay || 0));
+        const width = Math.max(3, String(from).length, String(to).length);
+        box.innerHTML = '';
+        box.setAttribute('aria-label', `${to} CC Sets so far`);
+        const cards = Array.from({ length: width }, () => box.appendChild(makeDigit()));
+        const show = (n, ms) => String(n).padStart(width, '0').split('').forEach((d, i) => {
+            if (ms) flipDigit(cards[i], d, ms); else setDigit(cards[i], d);
+        });
 
-        // The page underneath always shows the newest number; pages on top flip away.
-        pages.innerHTML = '';
-        const base = makePage(from, 'base');
-        pages.appendChild(base);
-        const setBase = n => { base.querySelector('.num').textContent = n; };
+        show(from, 0);
         saveLastSeen(to);
         if (from === to) return;
 
-        // Turn pages through the numbers: quick at first, slowing down as it reaches today's total.
+        // Flip through the numbers: quick at first, slowing down as it reaches today's total.
         const diff = to - from;
         const steps = Math.min(Math.abs(diff), 24);
-        let shown = from, t = 600;
+        let t = 600;
         for (let k = 1; k <= steps; k++) {
             const p = k / steps;
             const n = k === steps ? to : Math.round(from + diff * (1 - Math.pow(1 - p, 2)));
-            const gap = 80 + 300 * Math.pow(p, 3);
+            const gap = 90 + 300 * Math.pow(p, 3);
             t += gap;
-            setTimeout(() => {
-                if (n === shown) return;
-                const leaving = makePage(shown, 'flipping');   // old page on top...
-                leaving.style.animationDuration = Math.max(220, gap * 1.8) + 'ms';
-                leaving.addEventListener('animationend', () => leaving.remove());
-                setBase(n);                                    // ...new number revealed beneath
-                pages.appendChild(leaving);
-                shown = n;
-            }, t);
+            setTimeout(() => show(n, Math.max(160, gap * 1.6)), t);
         }
-        if (to > from) setTimeout(() => addFlowers(45, true), t + 400);
+        if (to > from) setTimeout(() => addFlowers(45, true), t + 350);
     }
 
     // ======================================================
@@ -244,7 +270,8 @@
         const reportedCount = perDay.filter(v => v !== null).length;
 
         // Counter, progress, days left
-        runCounter(total);
+        const latestDay = reportedCount ? perDay[reportedCount - 1] : 0;
+        runCounter(total, latestDay);
         const pct = CAMPAIGN.goal ? total / CAMPAIGN.goal * 100 : 0;
         document.getElementById('pct').textContent = pct.toFixed(1) + '%';
         setTimeout(() => {
