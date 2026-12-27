@@ -7,8 +7,8 @@
     <title>Be A Gardener 2027 · ISKCON London Sankirtan</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=8">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=11">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -26,12 +26,13 @@
     <div class="wave back" id="waveBack"></div>
     <div class="wave front" id="waveFront"></div>
 </div>
+<canvas class="spray" id="spray" aria-hidden="true"></canvas>
 <div class="falling" id="falling" aria-hidden="true"></div>
 
 <div class="app">
     <header class="header">
         <img class="logo" src="logo.webp" alt="ISKCON London Sankirtan">
-        <h1>Be A Gardener</h1>
+        <h1 class="title"><span class="title-small">be a</span><span class="title-big">Gardener</span></h1>
     </header>
 
     <section class="hero">
@@ -93,40 +94,33 @@
     }
 
     // ======================================================
-    // FLOWER SHOWER (petals + little marigolds)
+    // FLOWER SHOWER (jasmine-white and golden flowers)
     // ======================================================
     const FLOWER_COLORS = [
-        ['#f2c14e', '#c8902a'],   // gold
-        ['#ff9f1c', '#d97a00'],   // marigold
-        ['#f48fb1', '#d76a92'],   // garland pink
-        ['#ffffff', '#d9cfb4'],   // jasmine
-        ['#e0457b', '#b02e5c'],   // lotus
-        ['#fbe39a', '#d9b45a'],   // pale gold
+        ['#ffffff', '#e9d9a8'],   // jasmine white, pale-gold centre
+        ['#f2c14e', '#c8902a'],   // gold, deep-gold centre
     ];
     const svgUrl = svg => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-    const petalSvg = (f, s) => svgUrl(
-        `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2C17 6 18 14 12 22C6 14 7 6 12 2Z' fill='${f}' stroke='${s}' stroke-width='1.2'/><path d='M12 6V18' stroke='${s}' stroke-width='.8' opacity='.5'/></svg>`);
     const flowerSvg = (f, s) => {
         let petals = '';
         for (let a = 0; a < 360; a += 45) petals += `<ellipse cx='12' cy='6' rx='3.2' ry='5' transform='rotate(${a} 12 12)'/>`;
         return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='${f}' stroke='${s}' stroke-width='.8'>${petals}</g><circle cx='12' cy='12' r='3.2' fill='${s}'/></svg>`);
     };
+    const FLOWER_IMAGES = FLOWER_COLORS.map(([f, s]) => flowerSvg(f, s));
     const rand = (a, b) => a + Math.random() * (b - a);
 
     function addFlowers(count, once) {
         const box = document.getElementById('falling');
         for (let n = 0; n < count; n++) {
-            const [f, s] = FLOWER_COLORS[Math.floor(Math.random() * FLOWER_COLORS.length)];
-            const isFlower = Math.random() < 0.25;
             const d = once ? rand(4, 7) : rand(10, 18);
             const el = document.createElement('span');
             el.className = 'petal' + (once ? ' once' : '');
             el.style.cssText =
                 `--x:${rand(0, 100).toFixed(1)}%; --d:${d.toFixed(1)}s;` +
                 `--delay:${(once ? rand(0, 1.5) : -rand(0, d)).toFixed(1)}s;` +
-                `--size:${Math.round(isFlower ? rand(16, 24) : rand(12, 19))}px; --drift:${Math.round(rand(-70, 70))}px`;
+                `--size:${Math.round(rand(14, 24))}px; --drift:${Math.round(rand(-70, 70))}px`;
             const i = document.createElement('i');
-            i.style.backgroundImage = isFlower ? flowerSvg(f, s) : petalSvg(f, s);
+            i.style.backgroundImage = FLOWER_IMAGES[Math.floor(Math.random() * FLOWER_IMAGES.length)];
             el.appendChild(i);
             if (once) el.addEventListener('animationend', e => { if (e.target === el) el.remove(); });
             box.appendChild(el);
@@ -155,41 +149,80 @@
     }
 
     // ======================================================
-    // ROTARY COUNTER (suitcase-lock wheels)
+    // ROTARY COUNTER
+    // Each browser remembers the last total it showed. On the next visit
+    // the wheels roll from that number to the current one.
+    // (For testing, add ?from=150 to the URL to pretend the last count was 150.)
     // ======================================================
-    const SPINS = 2;           // full turns before settling
-    const SPIN_SECONDS = 2.4;  // matches .strip transition in style.css
-    const WHEEL_STAGGER = 0.25;
+    const LAST_SEEN_KEY = 'bag2027.lastSeen';
+    const SPIN_SECONDS = 2.4;   // matches .strip transition in style.css
+    const WHEEL_STAGGER = 0.2;
+    const CYCLES = 7;           // each reel holds 0-9 seven times
+    const BASE = 30;            // reels start in the middle so they can roll either way
+
+    function readLastSeen() {
+        const fromParam = new URLSearchParams(location.search).get('from');
+        if (fromParam !== null && !isNaN(parseInt(fromParam, 10))) return parseInt(fromParam, 10);
+        try {
+            const v = parseInt(localStorage.getItem(LAST_SEEN_KEY), 10);
+            return isNaN(v) ? 0 : v;
+        } catch (e) { return 0; }
+    }
+    function saveLastSeen(v) {
+        try { localStorage.setItem(LAST_SEEN_KEY, String(v)); } catch (e) { /* private mode etc. */ }
+    }
 
     function buildLock(value) {
         const lock = document.getElementById('lock');
-        const digits = String(Math.max(0, Math.round(value))).padStart(3, '0').split('').map(Number);
+        const from = Math.max(0, readLastSeen());
+        const to = Math.max(0, Math.round(value));
+        const width = Math.max(3, String(from).length, String(to).length);
         lock.innerHTML = '';
-        lock.setAttribute('aria-label', `${value} CC Sets so far`);
+        lock.setAttribute('aria-label', `${to} CC Sets so far`);
 
-        const strips = digits.map(() => {
+        const reels = [];
+        for (let i = 0; i < width; i++) {
+            const power = Math.pow(10, width - 1 - i);
+            const oldDigit = Math.floor(from / power) % 10;
+            // How many clicks this wheel makes (like an odometer), capped so it never spins for ages.
+            let steps = Math.floor(to / power) - Math.floor(from / power);
+            if (Math.abs(steps) > 29) steps = Math.sign(steps) * (20 + Math.abs(steps) % 10);
+
             const wheel = document.createElement('div');
             wheel.className = 'wheel';
+            const reel = document.createElement('div');
+            reel.className = 'reel';
             const strip = document.createElement('div');
             strip.className = 'strip';
-            for (let r = 0; r <= SPINS; r++) for (let d = 0; d <= 9; d++) strip.insertAdjacentHTML('beforeend', `<span>${d}</span>`);
-            strip.insertAdjacentHTML('beforeend', '<span>0</span>');
-            wheel.appendChild(strip);
+            let cells = '';
+            for (let c = 0; c < CYCLES * 10; c++) cells += `<span>${c % 10}</span>`;
+            strip.innerHTML = cells;
+            reel.appendChild(strip);
+            wheel.appendChild(reel);
             lock.appendChild(wheel);
-            return strip;
-        });
 
-        lock.getBoundingClientRect(); // make sure the start position is laid out
+            const startIdx = BASE + oldDigit;
+            strip.style.transition = 'none';
+            strip.style.transform = `translateY(calc(var(--cell) * ${0.15 - startIdx}))`;
+            reels.push({ strip, endIdx: startIdx + steps, moves: steps !== 0 });
+        }
+
+        lock.getBoundingClientRect(); // lay out the starting position before rolling
         setTimeout(() => {
-            strips.forEach((strip, i) => {
+            reels.forEach(({ strip, endIdx }, i) => {
+                strip.style.transition = '';
                 strip.style.transitionDelay = `${i * WHEEL_STAGGER}s`;
-                strip.style.transform = `translateY(calc(var(--cell) * ${0.25 - (SPINS * 10 + digits[i])}))`;
+                strip.style.transform = `translateY(calc(var(--cell) * ${0.15 - endIdx}))`;
             });
-        }, 60);
+        }, 80);
 
-        // When the last wheel clicks into place: a burst of flowers.
-        const settleMs = (SPIN_SECONDS + (digits.length - 1) * WHEEL_STAGGER) * 1000;
-        setTimeout(() => addFlowers(45, true), settleMs - 240);
+        saveLastSeen(to);
+
+        // If the count went up since last time: a shower of flowers as the wheels settle.
+        if (to > from) {
+            const settleMs = (SPIN_SECONDS + (width - 1) * WHEEL_STAGGER) * 1000;
+            setTimeout(() => addFlowers(45, true), settleMs - 200);
+        }
     }
 
     // ======================================================
@@ -233,9 +266,11 @@
         }
 
         // Footer: when it runs and the goal
-        const longDate = ms => fmt(ms, { day: 'numeric', month: 'short', year: 'numeric' });
+        const sameYear = new Date(start).getUTCFullYear() === new Date(end).getUTCFullYear();
+        const from = fmt(start, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+        const to = fmt(end, { day: 'numeric', month: 'short', year: 'numeric' });
         document.getElementById('footer').innerHTML =
-            `<span>${longDate(start)} – ${longDate(end)}</span><span class="dot">❖</span><span>Goal ${nf.format(CAMPAIGN.goal)} CC Sets</span>`;
+            `${from} – ${to}<span class="dot">❖</span>Goal ${nf.format(CAMPAIGN.goal)} CC Sets`;
 
         // Chart: CC Sets per day
         Chart.defaults.font.family = "'Montserrat', sans-serif";
@@ -313,13 +348,109 @@
 
     // Rolling waves (turquoise sea with cream foam, as on the poster).
     function waveTile(fill, foam, y) {
-        const crest = `M-360 ${y} Q-180 ${y + 60} 0 ${y} T360 ${y} T720 ${y} T1080 ${y} T1440 ${y} T1800 ${y}`;
+        // One long swell per tile (tiles are 1700-2300px wide), so it reads as sea, not a sine graph.
+        const crest = `M-1440 ${y} Q-1080 ${y - 45} -720 ${y} T0 ${y} T720 ${y} T1440 ${y} T2160 ${y} T2880 ${y}`;
         return svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'>` +
-            `<path d='${crest} V200 H0 Z' fill='${fill}'/>` +
-            `<path d='${crest}' fill='none' stroke='${foam}' stroke-width='7'/></svg>`);
+            `<path d='${crest} V200 H-1440 Z' fill='${fill}'/>` +
+            `<path d='${crest}' fill='none' stroke='${foam}' stroke-width='6'/></svg>`);
     }
     document.getElementById('waveBack').style.backgroundImage = waveTile('#3fb6b2', '#f3ead3', 70);
     document.getElementById('waveFront').style.backgroundImage = waveTile('#1f7a8c', '#f3ead3', 115);
+
+    // ======================================================
+    // SEA SPRAY: droplets thrown up where the front wave crests,
+    // with a bigger splash every few seconds, as if a wave hit.
+    // ======================================================
+    function startSpray() {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const canvas = document.getElementById('spray');
+        const ctx = canvas.getContext('2d');
+        const wavesBox = document.querySelector('.waves');
+        const front = document.getElementById('waveFront');
+        const CREST_Y = 115;   // must match waveTile(..., 115) for the front wave
+        const SWELL = 22.5;    // half of the 45-unit control point in waveTile
+        const ABOVE = 120;     // room above the waves for droplets to fly
+        let W = 0, H = 0, drops = [], nextSplash = 0, last = performance.now();
+
+        function resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth;
+            H = wavesBox.clientHeight + ABOVE;
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            canvas.style.height = H + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        // Where the front wave is right now (it is moved by a CSS animation).
+        function frontOffset() {
+            const m = getComputedStyle(front).transform.match(/matrix\(([^)]+)\)/);
+            return m ? parseFloat(m[1].split(',')[4]) : 0;
+        }
+        const tilePx = () => parseFloat(getComputedStyle(front).getPropertyValue('--tile')) || 2300;
+
+        // Height of the crest at screen x (canvas px), and how near the top of a swell it is (s: -1..1).
+        function crestAt(x, tx, tile) {
+            const xt = (((x - tx) % tile) + tile) % tile;
+            const s = Math.sin(Math.PI * (xt / tile * 1440) / 720);
+            return { y: ABOVE + (CREST_Y - SWELL * s) / 200 * wavesBox.clientHeight, s };
+        }
+
+        function spawn(x, count, power, tx, tile) {
+            const c = crestAt(x, tx, tile);
+            for (let i = 0; i < count; i++) {
+                drops.push({
+                    x: x + rand(-16, 16), y: c.y + rand(-2, 3),
+                    vx: rand(-1.4, 1.4), vy: -rand(1.5, 3.2) * power,
+                    r: rand(0.8, 2.6), life: 1, white: Math.random() < 0.5,
+                });
+            }
+        }
+
+        function tick(now) {
+            const dt = Math.min((now - last) / 16.67, 3);
+            last = now;
+            const tx = frontOffset(), tile = tilePx();
+            const phone = W <= 600;
+
+            // Light spray along the high parts of the wave.
+            if (Math.random() < 0.5 * dt) {
+                const x = rand(0, W);
+                if (crestAt(x, tx, tile).s > 0.3) spawn(x, Math.ceil(rand(1, 3)), phone ? 0.7 : 0.9, tx, tile);
+            }
+            // Every few seconds a wave "hits": a bigger splash near the top of a swell.
+            if (now > nextSplash) {
+                nextSplash = now + rand(1800, 3600);
+                let x = rand(0, W);
+                for (let k = 0; k < 12; k++) {
+                    const cand = rand(0, W);
+                    if (crestAt(cand, tx, tile).s > crestAt(x, tx, tile).s) x = cand;
+                }
+                spawn(x, phone ? 14 : 24, phone ? 1.1 : 1.4, tx, tile);
+            }
+
+            ctx.clearRect(0, 0, W, H);
+            drops = drops.filter(d => {
+                d.vy += 0.09 * dt;
+                d.x += d.vx * dt;
+                d.y += d.vy * dt;
+                d.life -= 0.008 * dt;
+                if (d.life <= 0 || (d.vy > 0 && d.y > crestAt(d.x, tx, tile).y + 4)) return false; // back in the sea
+                ctx.globalAlpha = Math.min(1, d.life) * 0.9;
+                ctx.fillStyle = d.white ? '#ffffff' : '#f3ead3';
+                ctx.beginPath();
+                ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                ctx.fill();
+                return true;
+            });
+            if (drops.length > 400) drops.splice(0, drops.length - 400);
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    }
+    startSpray();
 
     // Gentle flower shower all the time; more on bigger screens.
     addFlowers(window.innerWidth <= 600 ? 18 : 30, false);
