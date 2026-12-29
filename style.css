@@ -419,8 +419,8 @@ body {
     .footer { font-size: clamp(12px, 1.9vh, 16px); letter-spacing: 1px; padding: 6px clamp(14px, 2vw, 28px); }
     .footer .dot { margin: 0 10px; }
 
-    .sl-name { font-size: clamp(13px, 1.8vh, 16px); }
-    .sl-date { font-size: clamp(11px, 1.5vh, 13px); }
+    .sl-name { font-size: clamp(14px, 2.1vh, 19px); }
+    .sl-date { font-size: clamp(12px, 1.7vh, 15px); }
 
     /* Holy names: top and bottom of the left column, and on the sea beside the ribbon */
     .app, .side { position: relative; }
