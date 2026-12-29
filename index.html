@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 
@@ -48,7 +48,6 @@
             <div class="journey-labels" id="journeyLabels"></div>
             <div class="journey-tip" id="journeyTip" hidden></div>
         </div>
-        <div class="journey-status" id="journeyStatus"></div>
     </section>
 
     <footer class="footer" id="footer"></footer>
@@ -239,19 +238,19 @@
     // ======================================================
     // JOURNEY: "In Mahāprabhu's Footsteps"
     // Milestones follow places in Śrī Caitanya Mahāprabhu's life.
-    // sets = CC Sets needed to reach the stop; date = target date.
+    // sets = CC Sets needed to reach the stop. The date shows once it's reached.
     // ======================================================
     const STOPS = [
-        { name: 'Māyāpur',           short: 'Māyāpur',      sets: 0,   date: '2027-01-01', lila: 'Appears on Phālgunī Pūrṇimā beneath the neem tree, amid the chanting of the holy names.' },
-        { name: 'Gayā',              short: 'Gayā',         sets: 50,  date: '2027-01-11', lila: 'Takes initiation from Īśvara Purī, and His heart turns fully to Kṛṣṇa.' },
-        { name: 'Navadvīpa',         short: 'Navadvīpa',    sets: 100, date: '2027-01-21', lila: 'Begins the saṅkīrtana movement and delivers Jagāi and Mādhāi.' },
-        { name: 'Katwa',             short: 'Katwa',        sets: 150, date: '2027-01-31', lila: 'Accepts sannyāsa from Keśava Bhāratī.' },
-        { name: 'Jagannātha Purī',   short: 'Purī',         sets: 200, date: '2027-02-10', lila: 'Sees Lord Jagannātha and meets Sārvabhauma Bhaṭṭācārya.' },
-        { name: 'South India Yātrā', short: 'South India',  sets: 250, date: '2027-02-20', lila: 'Travels through the south, making everyone chant; meets Rāmānanda Rāya on the Godāvarī.' },
-        { name: 'Vṛndāvana',         short: 'Vṛndāvana',    sets: 300, date: '2027-03-02', lila: 'Passes through the Jhārikhaṇḍa forest, where even the tigers and deer chant and dance.' },
-        { name: 'Prayāga & Kāśī',    short: 'Prayāga·Kāśī', sets: 350, date: '2027-03-12', lila: 'Teaches Rūpa Gosvāmī at Prayāga and Sanātana Gosvāmī at Kāśī.' },
-        { name: 'Antya-līlā · Purī', short: 'Antya-līlā',   sets: 400, date: '2027-03-22', lila: 'His final years in the Gambhīrā, fully absorbed in the deepest love of Godhead.' },
-    ].map(s => ({ ...s, ms: parseUTC(s.date) }));
+        { name: 'Māyāpur',           short: 'Māyāpur',      sets: 0,   lila: 'Appears on Phālgunī Pūrṇimā beneath the neem tree.' },
+        { name: 'Gayā',              short: 'Gayā',         sets: 50,  lila: 'Takes initiation from Īśvara Purī.' },
+        { name: 'Navadvīpa',         short: 'Navadvīpa',    sets: 100, lila: 'Begins the saṅkīrtana movement; delivers Jagāi and Mādhāi.' },
+        { name: 'Katwa',             short: 'Katwa',        sets: 150, lila: 'Accepts sannyāsa from Keśava Bhāratī.' },
+        { name: 'Jagannātha Purī',   short: 'Purī',         sets: 200, lila: 'Meets Sārvabhauma Bhaṭṭācārya.' },
+        { name: 'South India Yātrā', short: 'South India',  sets: 250, lila: 'Makes all of South India chant; meets Rāmānanda Rāya.' },
+        { name: 'Vṛndāvana',         short: 'Vṛndāvana',    sets: 300, lila: 'Through Jhārikhaṇḍa, where even the animals chant.' },
+        { name: 'Prayāga & Kāśī',    short: 'Prayāga·Kāśī', sets: 350, lila: 'Teaches Rūpa and Sanātana Gosvāmīs.' },
+        { name: 'Antya-līlā',        short: 'Antya-līlā',   sets: 400, lila: 'His final years in Purī, absorbed in the deepest love of Godhead.' },
+    ];
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     function svgEl(tag, attrs, parent) {
@@ -286,43 +285,33 @@
         return d;
     }
 
-    // Wide panel: two rows like a snake (labels above row 1, below row 2).
-    // Tall panel (phones): one winding line down the left, labels to the right.
+    // A winding "snake" path: 2 rows on wide panels (5 + 4 stops), 3 rows of 3 on phones.
+    // Every stop has its name underneath.
     function layoutJourney(W, H) {
-        const n = STOPS.length;
-        if (W >= 600 && W / H >= 1.05) {
-            const r1 = Math.max(105, H * 0.37), r2 = Math.min(H - 105, H * 0.64);
-            const row1 = [0.08, 0.275, 0.47, 0.665, 0.86].map(f => f * W);
-            const row2 = [0.77, 0.575, 0.38, 0.17].map(f => f * W);
-            const pts = [], stopIdx = [], labels = [];
-            row1.forEach((x, i) => {
-                if (i) pts.push({ x: (x + row1[i - 1]) / 2, y: r1 + 16 });
-                stopIdx.push(pts.length); pts.push({ x, y: r1 });
-                labels.push({ x, y: r1, side: 'above' });
+        const rows = W / H >= 1.15 ? [5, 4] : [3, 3, 3];
+        const R = rows.length;
+        const gap = Math.min((H - 90) / (R - 1), H * (R === 2 ? 0.42 : 0.32));
+        const y0 = (H - gap * (R - 1)) / 2 - 12;          // labels sit below, so shift the block up a little
+        const margin = R === 2 ? 0.1 : 0.16;
+        const pts = [], stopIdx = [];
+        let lastX = 0;
+        rows.forEach((count, r) => {
+            const y = y0 + r * gap;
+            const ltr = r % 2 === 0;
+            const xs = Array.from({ length: count }, (_, j) => W * (margin + (1 - 2 * margin) * j / (count - 1)));
+            if (!ltr) xs.reverse();
+            if (r) {                                           // swing round the end of the row
+                const turnX = ltr ? Math.max(8, lastX - W * 0.09) : Math.min(W - 8, lastX + W * 0.09);
+                pts.push({ x: turnX, y: y - gap / 2 });
+            }
+            xs.forEach((x, j) => {
+                if (j) pts.push({ x: (x + xs[j - 1]) / 2, y: y - 12 });   // gentle wave, away from the labels
+                stopIdx.push(pts.length);
+                pts.push({ x, y });
             });
-            pts.push({ x: Math.min(W - 12, row1[4] + 0.1 * W), y: (r1 + r2) / 2 });
-            row2.forEach((x, i) => {
-                if (i) pts.push({ x: (x + row2[i - 1]) / 2, y: r2 - 16 });
-                stopIdx.push(pts.length); pts.push({ x, y: r2 });
-                labels.push({ x, y: r2, side: 'below' });
-            });
-            return { mode: 'snake', pts, stopIdx, labels, labelW: Math.min(200, W * 0.19), showLila: r1 >= 100 && H - r2 >= 100 };
-        }
-        const top = 20, bottom = 22, gap = (H - top - bottom) / (n - 1);
-        const x0 = Math.max(28, W * 0.12), wig = Math.min(16, W * 0.045);
-        const pts = STOPS.map((s, i) => ({ x: x0 + (i % 2 ? wig : -wig), y: top + i * gap }));
-        const lx = x0 + wig + 6;
-        return { mode: 'column', pts, stopIdx: pts.map((p, i) => i),
-                 labels: pts.map(p => ({ x: lx, y: p.y, side: 'right' })), labelW: W - lx - 22, showLila: gap >= 66 };
-    }
-
-    // The planned date for reaching a total (straight lines between stops).
-    function planDateFor(v) {
-        for (let i = 0; i < STOPS.length - 1; i++) {
-            const a = STOPS[i], b = STOPS[i + 1];
-            if (v <= b.sets) return a.ms + (b.ms - a.ms) * (v - a.sets) / (b.sets - a.sets);
-        }
-        return STOPS[STOPS.length - 1].ms;
+            lastX = xs[xs.length - 1];
+        });
+        return { pts, stopIdx, labelW: W * (1 - 2 * margin) / (Math.max(...rows) - 1) - 6, short: R === 3 };
     }
 
     let journeyFrame = 0;
@@ -386,7 +375,6 @@
 
         // Stops and labels.
         const to = state.total;
-        const next = STOPS.findIndex(s => s.sets > to);
         const stops = STOPS.map((stop, i) => {
             const p = lay.pts[lay.stopIdx[i]];
             const final = i === STOPS.length - 1;
@@ -394,11 +382,9 @@
             svgEl('circle', { r: final ? 9 : 7, class: 'j-stop' + (final ? ' final' : '') }, g);
 
             const label = document.createElement('div');
-            const pos = lay.labels[i];
-            label.className = `stop-label ${pos.side}` + (i === next ? ' next' : '');
-            const lx = pos.side === 'right' ? pos.x : Math.min(Math.max(pos.x, lay.labelW / 2 + 4), W - lay.labelW / 2 - 4);
-            label.style.left = lx + 'px';
-            label.style.top = pos.y + 'px';
+            label.className = 'stop-label';
+            label.style.left = Math.min(Math.max(p.x, lay.labelW / 2 + 2), W - lay.labelW / 2 - 2) + 'px';
+            label.style.top = p.y + 'px';
             label.style.width = lay.labelW + 'px';
             labelBox.appendChild(label);
 
@@ -411,21 +397,12 @@
             return st;
         });
 
-        function subText(st) {
-            const s = st.stop;
-            if (st.i === 0) return `Start · ${fmt(s.ms, { day: 'numeric', month: 'short' })}`;
-            const reachedOn = state.reachedOn[st.i];
-            if (st.reached && reachedOn) return `✓ Reached ${fmt(reachedOn, { day: 'numeric', month: 'short' })}`;
-            if (st.reached) return '✓ Reached';
-            return `${s.sets} by ${fmt(s.ms, { day: 'numeric', month: 'short' })}` + (st.i === STOPS.length - 1 ? ' · Gaura Pūrṇimā' : '');
-        }
+        const dateOf = st => st.reached && state.reachedOn[st.i] ? fmt(state.reachedOn[st.i], { day: 'numeric', month: 'short' }) : '';
         function drawLabel(st) {
-            const name = lay.mode === 'column' && W < 360 ? st.stop.short : st.stop.name;
             st.label.classList.toggle('reached', st.reached);
-            st.label.innerHTML =
-                `<div class="sl-name">${name}${st.label.classList.contains('next') ? '<span class="sl-next">Next</span>' : ''}</div>` +
-                `<div class="sl-sub">${subText(st)}</div>` +
-                (lay.showLila ? `<div class="sl-lila">${st.stop.lila}</div>` : '');
+            const date = dateOf(st);
+            st.label.innerHTML = `<div class="sl-name">${lay.short ? st.stop.short : st.stop.name}</div>` +
+                (date ? `<div class="sl-date">${date}</div>` : '');
         }
         function markReached(st, pop) {
             st.reached = true;
@@ -434,7 +411,9 @@
             drawLabel(st);
         }
         function showTip(st) {
-            tip.innerHTML = `<div class="tip-name">${st.stop.name}</div><div class="tip-lila">${st.stop.lila}</div><div class="tip-sub">${subText(st)}</div>`;
+            const date = dateOf(st);
+            tip.innerHTML = `<div class="tip-name">${st.stop.name}</div><div class="tip-lila">${st.stop.lila}</div>` +
+                (date ? `<div class="tip-sub">Reached ${date}</div>` : '');
             tip.hidden = false;
             const tw = tip.offsetWidth, th = tip.offsetHeight;
             tip.style.left = Math.min(Math.max(st.p.x, tw / 2 + 4), W - tw / 2 - 4) + 'px';
@@ -472,21 +451,6 @@
             journeyFrame = requestAnimationFrame(step);
         }
 
-        // Status line under the map.
-        const status = document.getElementById('journeyStatus');
-        const startMs = STOPS[0].ms;
-        if (state.refDay < startMs) {
-            status.innerHTML = `The journey begins in <b>Māyāpur</b> on ${fmt(startMs, { day: 'numeric', month: 'short' })}`;
-        } else if (to >= CAMPAIGN.goal) {
-            status.innerHTML = `<b>Gaura Pūrṇimā ki jaya!</b> The whole journey is complete`;
-        } else {
-            const nx = STOPS[next];
-            const ahead = Math.round((planDateFor(to) - state.refDay) / DAY_MS);
-            const pace = ahead > 0 ? `<span class="ahead">${ahead} day${ahead === 1 ? '' : 's'} ahead</span>`
-                       : ahead < 0 ? `<span class="behind">${-ahead} day${ahead === -1 ? '' : 's'} behind</span>`
-                       : `<span class="ahead">on pace</span>`;
-            status.innerHTML = `Next: <b>${nx.name}</b> · ${nx.sets} by ${fmt(nx.ms, { day: 'numeric', month: 'short' })} · <b>${nx.sets - to}</b> to go · ${pace}`;
-        }
     }
 
     // ======================================================
@@ -541,7 +505,7 @@
 
         // Journey map: when each stop was (or will be) reached.
         const reachedOn = STOPS.map((stop, k) => {
-            if (k === 0) return stop.ms;
+            if (k === 0) return start;
             const idx = cumulative.findIndex(c => c !== null && c >= stop.sets);
             return idx >= 0 ? days[idx] : null;
         });
