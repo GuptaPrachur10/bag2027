@@ -8,8 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=15">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 
@@ -44,8 +43,12 @@
     </aside>
 
     <section class="chart-panel">
-        <div class="chart-title">CC Sets per day</div>
-        <div class="chart-container"><canvas id="bagChart"></canvas></div>
+        <div class="chart-title">In Mahāprabhu's Footsteps</div>
+        <div class="journey" id="journey">
+            <div class="journey-labels" id="journeyLabels"></div>
+            <div class="journey-tip" id="journeyTip" hidden></div>
+        </div>
+        <div class="journey-status" id="journeyStatus"></div>
     </section>
 
     <footer class="footer" id="footer"></footer>
@@ -68,19 +71,7 @@
     // Set enabled: false once the backend is connected.
     const DEMO = { enabled: true, today: '2027-02-10' };
 
-    const COLORS = {
-        goldLight: '#fbe39a',
-        gold: '#f2c14e',
-        goldDeep: '#c8902a',
-        text: '#f8f1dc',
-        muted: 'rgba(248, 241, 220, 0.78)',
-        grid: 'rgba(248, 241, 220, 0.08)',
-        tooltipBg: 'rgba(11, 34, 56, 0.96)',
-        tooltipLine: 'rgba(242, 193, 78, 0.6)',
-    };
 
-    // Stacked (phone / portrait) vs two-column (desktop / landscape); must match style.css.
-    const isStacked = () => !window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 6/5)').matches;
 
     const DAY_MS = 24 * 60 * 60 * 1000;
     const nf = new Intl.NumberFormat('en-GB');
@@ -140,14 +131,12 @@
         return {};
     }
 
-    // Plausible fake numbers up to yesterday (weekends busier).
+    // Plausible fake numbers up to yesterday: a shipment every few days (bulk uploads).
     function mockDaily() {
         const out = {};
         const start = parseUTC(CAMPAIGN.start), stop = todayUTC() - DAY_MS;
         for (let ms = start, i = 0; ms <= stop; ms += DAY_MS, i++) {
-            const dow = new Date(ms).getUTCDay();
-            const weekend = dow === 0 || dow === 6 ? 3 : 0;
-            out[isoDay(ms)] = Math.round(2 + 4 * Math.abs(Math.sin(i * 1.7)) + weekend + (i % 9 === 0 ? 5 : 0));
+            out[isoDay(ms)] = (i % 4 === 2 || i % 9 === 6) ? 10 + (i * 7) % 17 : 0;
         }
         return out;
     }
@@ -211,7 +200,8 @@
         el.dataset.d = d;
     }
 
-    // latestDay = CC Sets on the most recent day, used when nothing changed since the last visit.
+    // latestDay = CC Sets in the most recent upload, replayed when nothing changed since the last visit.
+    // Returns the timing so the journey map can move in step.
     function runCounter(value, latestDay) {
         const box = document.getElementById('counter');
         const to = Math.max(0, Math.round(value));
@@ -229,7 +219,7 @@
 
         show(from, 0);
         saveLastSeen(to);
-        if (from === to) return;
+        if (from === to) return { from, to, startMs: 0, endMs: 0 };
 
         // Flip through the numbers: quick at first, slowing down as it reaches today's total.
         const diff = to - from;
@@ -243,6 +233,260 @@
             setTimeout(() => show(n, Math.max(160, gap * 1.6)), t);
         }
         if (to > from) setTimeout(() => addFlowers(45, true), t + 350);
+        return { from, to, startMs: 600, endMs: t };
+    }
+
+    // ======================================================
+    // JOURNEY: "In Mahāprabhu's Footsteps"
+    // Milestones follow places in Śrī Caitanya Mahāprabhu's life.
+    // sets = CC Sets needed to reach the stop; date = target date.
+    // ======================================================
+    const STOPS = [
+        { name: 'Māyāpur',           short: 'Māyāpur',      sets: 0,   date: '2027-01-01', lila: 'Appears on Phālgunī Pūrṇimā beneath the neem tree, amid the chanting of the holy names.' },
+        { name: 'Gayā',              short: 'Gayā',         sets: 50,  date: '2027-01-11', lila: 'Takes initiation from Īśvara Purī, and His heart turns fully to Kṛṣṇa.' },
+        { name: 'Navadvīpa',         short: 'Navadvīpa',    sets: 100, date: '2027-01-21', lila: 'Begins the saṅkīrtana movement and delivers Jagāi and Mādhāi.' },
+        { name: 'Katwa',             short: 'Katwa',        sets: 150, date: '2027-01-31', lila: 'Accepts sannyāsa from Keśava Bhāratī.' },
+        { name: 'Jagannātha Purī',   short: 'Purī',         sets: 200, date: '2027-02-10', lila: 'Sees Lord Jagannātha and meets Sārvabhauma Bhaṭṭācārya.' },
+        { name: 'South India Yātrā', short: 'South India',  sets: 250, date: '2027-02-20', lila: 'Travels through the south, making everyone chant; meets Rāmānanda Rāya on the Godāvarī.' },
+        { name: 'Vṛndāvana',         short: 'Vṛndāvana',    sets: 300, date: '2027-03-02', lila: 'Passes through the Jhārikhaṇḍa forest, where even the tigers and deer chant and dance.' },
+        { name: 'Prayāga & Kāśī',    short: 'Prayāga·Kāśī', sets: 350, date: '2027-03-12', lila: 'Teaches Rūpa Gosvāmī at Prayāga and Sanātana Gosvāmī at Kāśī.' },
+        { name: 'Antya-līlā · Purī', short: 'Antya-līlā',   sets: 400, date: '2027-03-22', lila: 'His final years in the Gambhīrā, fully absorbed in the deepest love of Godhead.' },
+    ].map(s => ({ ...s, ms: parseUTC(s.date) }));
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    function svgEl(tag, attrs, parent) {
+        const el = document.createElementNS(SVG_NS, tag);
+        Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, v));
+        if (parent) parent.appendChild(el);
+        return el;
+    }
+    const DEFS = `<defs>
+        <linearGradient id="jPetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6e4"/><stop offset="1" stop-color="#e0457b"/></linearGradient>
+        <symbol id="jLotus" viewBox="0 0 40 30">
+            <g fill="url(#jPetal)" stroke="#b02e5c" stroke-width=".6">
+                <ellipse cx="20" cy="15" rx="4.5" ry="11" transform="rotate(-62 20 27)"/>
+                <ellipse cx="20" cy="15" rx="4.5" ry="11" transform="rotate(62 20 27)"/>
+                <ellipse cx="20" cy="15" rx="4.8" ry="11.5" transform="rotate(-32 20 27)"/>
+                <ellipse cx="20" cy="15" rx="4.8" ry="11.5" transform="rotate(32 20 27)"/>
+                <ellipse cx="20" cy="14" rx="5.2" ry="12.5"/>
+            </g>
+            <path d="M8 27 Q20 31.5 32 27" stroke="#f2c14e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </symbol>
+    </defs>`;
+    const FOOT = '<ellipse cx="0" cy="0" rx="2.1" ry="3.3"/><ellipse cx="0" cy="5" rx="1.6" ry="1.7"/>' +
+                 '<circle cx="-1.5" cy="-4.2" r=".65"/><circle cx="0" cy="-4.8" r=".7"/><circle cx="1.5" cy="-4.2" r=".65"/>';
+
+    // Smooth curve through points (Catmull-Rom).
+    function smoothPath(p) {
+        let d = `M${p[0].x},${p[0].y}`;
+        for (let i = 0; i < p.length - 1; i++) {
+            const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+            d += ` C${p1.x + (p2.x - p0.x) / 6},${p1.y + (p2.y - p0.y) / 6} ${p2.x - (p3.x - p1.x) / 6},${p2.y - (p3.y - p1.y) / 6} ${p2.x},${p2.y}`;
+        }
+        return d;
+    }
+
+    // Wide panel: two rows like a snake (labels above row 1, below row 2).
+    // Tall panel (phones): one winding line down the left, labels to the right.
+    function layoutJourney(W, H) {
+        const n = STOPS.length;
+        if (W >= 600 && W / H >= 1.05) {
+            const r1 = Math.max(105, H * 0.37), r2 = Math.min(H - 105, H * 0.64);
+            const row1 = [0.08, 0.275, 0.47, 0.665, 0.86].map(f => f * W);
+            const row2 = [0.77, 0.575, 0.38, 0.17].map(f => f * W);
+            const pts = [], stopIdx = [], labels = [];
+            row1.forEach((x, i) => {
+                if (i) pts.push({ x: (x + row1[i - 1]) / 2, y: r1 + 16 });
+                stopIdx.push(pts.length); pts.push({ x, y: r1 });
+                labels.push({ x, y: r1, side: 'above' });
+            });
+            pts.push({ x: Math.min(W - 12, row1[4] + 0.1 * W), y: (r1 + r2) / 2 });
+            row2.forEach((x, i) => {
+                if (i) pts.push({ x: (x + row2[i - 1]) / 2, y: r2 - 16 });
+                stopIdx.push(pts.length); pts.push({ x, y: r2 });
+                labels.push({ x, y: r2, side: 'below' });
+            });
+            return { mode: 'snake', pts, stopIdx, labels, labelW: Math.min(200, W * 0.19), showLila: r1 >= 100 && H - r2 >= 100 };
+        }
+        const top = 20, bottom = 22, gap = (H - top - bottom) / (n - 1);
+        const x0 = Math.max(28, W * 0.12), wig = Math.min(16, W * 0.045);
+        const pts = STOPS.map((s, i) => ({ x: x0 + (i % 2 ? wig : -wig), y: top + i * gap }));
+        const lx = x0 + wig + 6;
+        return { mode: 'column', pts, stopIdx: pts.map((p, i) => i),
+                 labels: pts.map(p => ({ x: lx, y: p.y, side: 'right' })), labelW: W - lx - 22, showLila: gap >= 66 };
+    }
+
+    // The planned date for reaching a total (straight lines between stops).
+    function planDateFor(v) {
+        for (let i = 0; i < STOPS.length - 1; i++) {
+            const a = STOPS[i], b = STOPS[i + 1];
+            if (v <= b.sets) return a.ms + (b.ms - a.ms) * (v - a.sets) / (b.sets - a.sets);
+        }
+        return STOPS[STOPS.length - 1].ms;
+    }
+
+    let journeyFrame = 0;
+
+    // state: { total, reachedOn: [ms|null per stop], refDay }
+    // anim:  { from, to, startMs, endMs } from the counter, or null to draw the final state.
+    function renderJourney(state, anim) {
+        const box = document.getElementById('journey');
+        const labelBox = document.getElementById('journeyLabels');
+        const tip = document.getElementById('journeyTip');
+        cancelAnimationFrame(journeyFrame);
+        box.querySelectorAll('svg').forEach(s => s.remove());
+        labelBox.innerHTML = '';
+        tip.hidden = true;
+        const W = box.clientWidth, H = box.clientHeight;
+        if (W < 60 || H < 60) return;
+
+        const lay = layoutJourney(W, H);
+        const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+        svg.innerHTML = DEFS;
+        box.insertBefore(svg, labelBox);
+
+        const d = smoothPath(lay.pts);
+        const base = svgEl('path', { d, class: 'j-base' }, svg);
+        const trail = svgEl('path', { d, class: 'j-trail' }, svg);
+        const len = base.getTotalLength();
+
+        // Path length at each stop.
+        const samples = [];
+        const N = Math.max(300, Math.round(len / 2));
+        for (let k = 0; k <= N; k++) { const s = len * k / N, p = base.getPointAtLength(s); samples.push({ s, x: p.x, y: p.y }); }
+        const stopLen = [];
+        lay.stopIdx.forEach((pi, i) => {
+            const q = lay.pts[pi];
+            let best = samples[0], bd = Infinity;
+            samples.forEach(sm => { const dd = (sm.x - q.x) ** 2 + (sm.y - q.y) ** 2; if (dd < bd) { bd = dd; best = sm; } });
+            stopLen.push(i ? Math.max(best.s, stopLen[i - 1]) : 0);
+        });
+        const lenFor = v => {
+            if (v <= 0) return 0;
+            for (let i = 0; i < STOPS.length - 1; i++) {
+                const a = STOPS[i], b = STOPS[i + 1];
+                if (v <= b.sets) return stopLen[i] + (stopLen[i + 1] - stopLen[i]) * (v - a.sets) / (b.sets - a.sets);
+            }
+            return stopLen[stopLen.length - 1];
+        };
+
+        // Footprints along the route, alternating left and right.
+        const feetG = svgEl('g', { class: 'j-feet' }, svg);
+        const feet = [];
+        for (let s = 12, k = 0; s < len - 4; s += 22, k++) {
+            const p = base.getPointAtLength(s), q = base.getPointAtLength(Math.min(len, s + 1));
+            const a = Math.atan2(q.y - p.y, q.x - p.x);
+            const side = k % 2 ? 1 : -1;
+            const x = p.x + Math.cos(a + Math.PI / 2) * 6 * side, y = p.y + Math.sin(a + Math.PI / 2) * 6 * side;
+            const g = svgEl('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(a * 180 / Math.PI + 90).toFixed(1)}) scale(${side},1)` }, feetG);
+            g.innerHTML = FOOT;
+            g.style.visibility = 'hidden';
+            feet.push({ s, g });
+        }
+
+        // Stops and labels.
+        const to = state.total;
+        const next = STOPS.findIndex(s => s.sets > to);
+        const stops = STOPS.map((stop, i) => {
+            const p = lay.pts[lay.stopIdx[i]];
+            const final = i === STOPS.length - 1;
+            const g = svgEl('g', { class: 'j-stopg', transform: `translate(${p.x},${p.y})` }, svg);
+            svgEl('circle', { r: final ? 9 : 7, class: 'j-stop' + (final ? ' final' : '') }, g);
+
+            const label = document.createElement('div');
+            const pos = lay.labels[i];
+            label.className = `stop-label ${pos.side}` + (i === next ? ' next' : '');
+            const lx = pos.side === 'right' ? pos.x : Math.min(Math.max(pos.x, lay.labelW / 2 + 4), W - lay.labelW / 2 - 4);
+            label.style.left = lx + 'px';
+            label.style.top = pos.y + 'px';
+            label.style.width = lay.labelW + 'px';
+            labelBox.appendChild(label);
+
+            const st = { stop, i, p, g, label, len: stopLen[i], reached: false };
+            const show = () => showTip(st);
+            label.addEventListener('mouseenter', show);
+            label.addEventListener('mouseleave', () => { tip.hidden = true; });
+            label.addEventListener('click', e => { e.stopPropagation(); show(); });
+            g.addEventListener('click', e => { e.stopPropagation(); show(); });
+            return st;
+        });
+
+        function subText(st) {
+            const s = st.stop;
+            if (st.i === 0) return `Start · ${fmt(s.ms, { day: 'numeric', month: 'short' })}`;
+            const reachedOn = state.reachedOn[st.i];
+            if (st.reached && reachedOn) return `✓ Reached ${fmt(reachedOn, { day: 'numeric', month: 'short' })}`;
+            if (st.reached) return '✓ Reached';
+            return `${s.sets} by ${fmt(s.ms, { day: 'numeric', month: 'short' })}` + (st.i === STOPS.length - 1 ? ' · Gaura Pūrṇimā' : '');
+        }
+        function drawLabel(st) {
+            const name = lay.mode === 'column' && W < 360 ? st.stop.short : st.stop.name;
+            st.label.classList.toggle('reached', st.reached);
+            st.label.innerHTML =
+                `<div class="sl-name">${name}${st.label.classList.contains('next') ? '<span class="sl-next">Next</span>' : ''}</div>` +
+                `<div class="sl-sub">${subText(st)}</div>` +
+                (lay.showLila ? `<div class="sl-lila">${st.stop.lila}</div>` : '');
+        }
+        function markReached(st, pop) {
+            st.reached = true;
+            const k = st.i === STOPS.length - 1 ? 1.4 : 1;   // the final lotus is bigger
+            svgEl('use', { href: '#jLotus', x: -15 * k, y: -21 * k, width: 30 * k, height: 22.5 * k, class: 'j-lotus' + (pop ? ' pop' : '') }, st.g);
+            drawLabel(st);
+        }
+        function showTip(st) {
+            tip.innerHTML = `<div class="tip-name">${st.stop.name}</div><div class="tip-lila">${st.stop.lila}</div><div class="tip-sub">${subText(st)}</div>`;
+            tip.hidden = false;
+            const tw = tip.offsetWidth, th = tip.offsetHeight;
+            tip.style.left = Math.min(Math.max(st.p.x, tw / 2 + 4), W - tw / 2 - 4) + 'px';
+            const below = st.p.y - th - 18 < 0;
+            tip.classList.toggle('below', below);
+            tip.style.top = st.p.y + 'px';
+        }
+        box.onclick = () => { tip.hidden = true; };
+
+        // The pilgrim: a glowing marker that walks the route.
+        const marker = svgEl('g', { class: 'j-markerg' }, svg);
+        svgEl('circle', { r: 9, class: 'j-halo' }, marker);
+        svgEl('circle', { r: 7, class: 'j-marker' }, marker);
+
+        const from = anim ? Math.min(anim.from, to) : to;
+        stops.forEach(st => { if (st.stop.sets <= from) markReached(st, false); else drawLabel(st); });
+        const setLen = s => {
+            trail.setAttribute('stroke-dasharray', `${s} ${len + 10}`);
+            const p = base.getPointAtLength(s);
+            marker.setAttribute('transform', `translate(${p.x},${p.y})`);
+            feet.forEach(f => { f.g.style.visibility = f.s <= s ? 'visible' : 'hidden'; });
+            stops.forEach(st => { if (!st.reached && st.stop.sets <= to && s >= st.len - 0.5) markReached(st, true); });
+        };
+
+        const L0 = lenFor(from), L1 = lenFor(to);
+        setLen(L0);
+        if (anim && L1 > L0) {
+            const t0 = performance.now() + anim.startMs;
+            const dur = Math.max(500, anim.endMs - anim.startMs);
+            const step = now => {
+                const k = Math.min(1, Math.max(0, (now - t0) / dur));
+                setLen(L0 + (L1 - L0) * (1 - Math.pow(1 - k, 2)));
+                if (k < 1) journeyFrame = requestAnimationFrame(step);
+            };
+            journeyFrame = requestAnimationFrame(step);
+        }
+
+        // Status line under the map.
+        const status = document.getElementById('journeyStatus');
+        const startMs = STOPS[0].ms;
+        if (state.refDay < startMs) {
+            status.innerHTML = `The journey begins in <b>Māyāpur</b> on ${fmt(startMs, { day: 'numeric', month: 'short' })}`;
+        } else if (to >= CAMPAIGN.goal) {
+            status.innerHTML = `<b>Gaura Pūrṇimā ki jaya!</b> The whole journey is complete`;
+        } else {
+            const nx = STOPS[next];
+            const ahead = Math.round((planDateFor(to) - state.refDay) / DAY_MS);
+            const pace = ahead > 0 ? `<span class="ahead">${ahead} day${ahead === 1 ? '' : 's'} ahead</span>`
+                       : ahead < 0 ? `<span class="behind">${-ahead} day${ahead === -1 ? '' : 's'} behind</span>`
+                       : `<span class="ahead">on pace</span>`;
+            status.innerHTML = `Next: <b>${nx.name}</b> · ${nx.sets} by ${fmt(nx.ms, { day: 'numeric', month: 'short' })} · <b>${nx.sets - to}</b> to go · ${pace}`;
+        }
     }
 
     // ======================================================
@@ -270,8 +514,9 @@
         const reportedCount = perDay.filter(v => v !== null).length;
 
         // Counter, progress, days left
-        const latestDay = reportedCount ? perDay[reportedCount - 1] : 0;
-        runCounter(total, latestDay);
+        const uploads = perDay.filter(v => v);
+        const latestUpload = uploads.length ? uploads[uploads.length - 1] : 0;
+        const counterAnim = runCounter(total, latestUpload);
         const pct = CAMPAIGN.goal ? total / CAMPAIGN.goal * 100 : 0;
         document.getElementById('pct').textContent = pct.toFixed(1) + '%';
         setTimeout(() => {
@@ -294,94 +539,18 @@
         document.getElementById('footer').innerHTML =
             `${fromTxt} – ${toTxt}<span class="dot">❖</span>Goal ${nf.format(CAMPAIGN.goal)} CC Sets`;
 
-        // Chart: on phones only the days so far (so the line isn't squashed);
-        // on desktop the whole campaign, with the future left empty.
-        const stacked = isStacked();
-        const shown = stacked ? Math.min(days.length, Math.max(reportedCount, 7)) : days.length;
-        const xDays = days.slice(0, shown);
-
-        Chart.defaults.font.family = "'Montserrat', sans-serif";
-        Chart.defaults.color = COLORS.muted;
-
-        const areaFill = c => {
-            const area = c.chart.chartArea;
-            if (!area) return 'rgba(242, 193, 78, 0.2)';
-            const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
-            g.addColorStop(0, 'rgba(242, 193, 78, 0.45)');
-            g.addColorStop(1, 'rgba(242, 193, 78, 0.02)');
-            return g;
-        };
-
-        new Chart(document.getElementById('bagChart'), {
-            type: 'line',
-            data: {
-                labels: xDays.map(ms => fmt(ms, { day: 'numeric', month: 'short' })),
-                datasets: [{
-                    label: 'CC Sets',
-                    data: perDay.slice(0, shown),
-                    borderColor: COLORS.gold,
-                    borderWidth: stacked ? 2.5 : 3,
-                    backgroundColor: areaFill,
-                    fill: 'origin',
-                    tension: 0.35,
-                    cubicInterpolationMode: 'monotone',
-                    pointRadius: stacked ? 2.5 : 3.5,          // a dot on every day, so it's clearly hoverable
-                    pointBackgroundColor: '#0b2238',
-                    pointBorderColor: COLORS.gold,
-                    pointBorderWidth: stacked ? 1.5 : 2,
-                    pointHoverRadius: stacked ? 6 : 7,
-                    pointHitRadius: 12,
-                    pointHoverBackgroundColor: COLORS.goldLight,
-                    pointHoverBorderColor: '#0b2238',
-                    pointHoverBorderWidth: 2,
-                    spanGaps: false,
-                }],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: { duration: 1600, easing: 'easeOutQuart' },
-                interaction: { mode: 'index', intersect: false },
-                layout: { padding: { top: 6, right: 6 } },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: COLORS.tooltipBg,
-                        borderColor: COLORS.tooltipLine,
-                        borderWidth: 1,
-                        titleColor: COLORS.gold,
-                        bodyColor: COLORS.text,
-                        padding: 12,
-                        cornerRadius: 10,
-                        titleFont: { size: 14, weight: 'bold' },
-                        bodyFont: { size: 13, weight: 600 },
-                        bodySpacing: 6,
-                        displayColors: false,
-                        filter: c => c.parsed.y !== null,
-                        callbacks: {
-                            title: items => items.length ? fmt(xDays[items[0].dataIndex], { weekday: 'short', day: 'numeric', month: 'short' }) : '',
-                            label: c => [
-                                `CC Sets that day:  ${nf.format(c.parsed.y)}`,
-                                `Total so far:  ${nf.format(cumulative[c.dataIndex])} of ${nf.format(CAMPAIGN.goal)}`,
-                            ],
-                        },
-                    },
-                },
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        border: { color: COLORS.grid },
-                        ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: stacked ? 5 : 12, font: { size: stacked ? 10 : 12, weight: 600 } },
-                    },
-                    y: {
-                        beginAtZero: true,
-                        grace: '10%',
-                        grid: { color: COLORS.grid },
-                        border: { display: false },
-                        ticks: { precision: 0, maxTicksLimit: stacked ? 5 : 8, font: { size: stacked ? 10 : 12, weight: 600 } },
-                    },
-                },
-            },
+        // Journey map: when each stop was (or will be) reached.
+        const reachedOn = STOPS.map((stop, k) => {
+            if (k === 0) return stop.ms;
+            const idx = cumulative.findIndex(c => c !== null && c >= stop.sets);
+            return idx >= 0 ? days[idx] : null;
+        });
+        const state = { total, reachedOn, refDay: lastReported };
+        renderJourney(state, counterAnim);
+        let resizeTimer = 0;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => renderJourney(state, null), 150);
         });
     }
 
