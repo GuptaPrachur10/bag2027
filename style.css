@@ -316,42 +316,24 @@ body {
 .j-halo   { fill: rgba(255, 224, 138, 0.45); transform-box: fill-box; transform-origin: center; animation: halo 2s ease-out infinite; }
 @keyframes halo { from { transform: scale(0.7); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
 
-.stop-label { position: absolute; pointer-events: auto; cursor: pointer; line-height: 1.2; }
-.stop-label.right { transform: translate(14px, -50%); text-align: left; }
-.stop-label.above { transform: translate(-50%, calc(-100% - 18px)); text-align: center; }
-.stop-label.below { transform: translate(-50%, 18px); text-align: center; }
+.stop-label {
+    position: absolute;
+    transform: translate(-50%, 14px);      /* centred under its stop */
+    text-align: center;
+    line-height: 1.25;
+    pointer-events: auto;
+    cursor: pointer;
+}
 .sl-name {
     font-family: var(--serif);
     font-weight: 700;
-    font-size: 13px;
+    font-size: 11px;
     letter-spacing: 0.4px;
-    color: var(--cream);
+    color: rgba(248, 241, 220, 0.8);
     text-shadow: 0 1px 3px rgba(8, 30, 48, 0.9);
 }
 .reached .sl-name { color: var(--gold); }
-.sl-next {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 1px 6px;
-    font-family: var(--sans);
-    font-size: 9px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    vertical-align: 2px;
-    color: var(--navy-solid);
-    background: var(--gold);
-    border-radius: 999px;
-}
-.sl-sub { margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
-.reached .sl-sub { color: #9fe3d6; }
-.sl-lila {
-    margin-top: 3px;
-    font-family: var(--script);
-    font-style: italic;
-    font-size: 14px;
-    line-height: 1.2;
-    color: rgba(248, 241, 220, 0.85);
-}
+.sl-date { margin-top: 1px; font-size: 10px; font-weight: 600; color: #9fe3d6; }
 
 .journey-tip {
     position: absolute;
@@ -371,16 +353,6 @@ body {
 .tip-name { font-family: var(--serif); font-weight: 700; font-size: 14px; color: var(--gold); }
 .tip-lila { margin: 4px 0; font-family: var(--script); font-style: italic; font-size: 16px; line-height: 1.25; color: var(--cream); }
 .tip-sub  { font-size: 11px; font-weight: 600; color: var(--muted); }
-
-.journey-status {
-    padding: 6px 4px 2px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-}
-.journey-status b { color: var(--gold); }
-.journey-status .ahead  { color: #7ee0b5; }
-.journey-status .behind { color: #ffb38a; }
 
 /* ---------- Footer ribbon, floating on the sea ---------- */
 .footer {
@@ -448,9 +420,7 @@ body {
     .footer .dot { margin: 0 10px; }
 
     .sl-name { font-size: clamp(13px, 1.8vh, 16px); }
-    .sl-sub { font-size: clamp(11px, 1.5vh, 13px); }
-    .sl-lila { font-size: clamp(14px, 1.9vh, 17px); }
-    .journey-status { font-size: clamp(12px, 1.7vh, 15px); padding-top: 8px; }
+    .sl-date { font-size: clamp(11px, 1.5vh, 13px); }
 
     /* Holy names: top and bottom of the left column, and on the sea beside the ribbon */
     .app, .side { position: relative; }
