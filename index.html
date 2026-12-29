@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=17">
+    <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 
@@ -286,32 +286,31 @@
     }
 
     // A winding "snake" path: 2 rows on wide panels (5 + 4 stops), 3 rows of 3 on phones.
-    // Every stop has its name underneath.
+    // Every stop has its name underneath. Rows are joined by a rounded turn out at the panel
+    // edge, so the path never runs through a name.
     function layoutJourney(W, H) {
         const rows = W / H >= 1.15 ? [5, 4] : [3, 3, 3];
         const R = rows.length;
-        const gap = Math.min((H - 90) / (R - 1), H * (R === 2 ? 0.42 : 0.32));
-        const y0 = (H - gap * (R - 1)) / 2 - 12;          // labels sit below, so shift the block up a little
-        const margin = R === 2 ? 0.1 : 0.16;
+        const gap = Math.min((H - 110) / (R - 1), H * (R === 2 ? 0.5 : 0.34));
+        const y0 = (H - gap * (R - 1)) / 2 - 10;          // names sit below, so shift the block up a little
+        const margin = R === 2 ? 0.12 : 0.16;
+        const edge = Math.max(10, W * 0.025);
         const pts = [], stopIdx = [];
-        let lastX = 0;
         rows.forEach((count, r) => {
             const y = y0 + r * gap;
             const ltr = r % 2 === 0;
             const xs = Array.from({ length: count }, (_, j) => W * (margin + (1 - 2 * margin) * j / (count - 1)));
             if (!ltr) xs.reverse();
-            if (r) {                                           // swing round the end of the row
-                const turnX = ltr ? Math.max(8, lastX - W * 0.09) : Math.min(W - 8, lastX + W * 0.09);
-                pts.push({ x: turnX, y: y - gap / 2 });
-            }
+            if (r) pts.push({ x: ltr ? edge : W - edge, y });  // arrive from the edge
             xs.forEach((x, j) => {
-                if (j) pts.push({ x: (x + xs[j - 1]) / 2, y: y - 12 });   // gentle wave, away from the labels
+                if (j) pts.push({ x: (x + xs[j - 1]) / 2, y: y - 12 });   // gentle wave, away from the names
                 stopIdx.push(pts.length);
                 pts.push({ x, y });
             });
-            lastX = xs[xs.length - 1];
+            if (r < R - 1) pts.push({ x: ltr ? W - edge : edge, y });   // head out to the edge, then turn
         });
-        return { pts, stopIdx, labelW: W * (1 - 2 * margin) / (Math.max(...rows) - 1) - 6, short: R === 3 };
+        const scale = R === 2 ? Math.min(1.5, Math.max(1, W / 900)) : 1;
+        return { pts, stopIdx, scale, labelW: W * (1 - 2 * margin) / (Math.max(...rows) - 1) - 6, short: R === 3 };
     }
 
     let journeyFrame = 0;
@@ -362,12 +361,13 @@
         // Footprints along the route, alternating left and right.
         const feetG = svgEl('g', { class: 'j-feet' }, svg);
         const feet = [];
-        for (let s = 12, k = 0; s < len - 4; s += 22, k++) {
+        const sc = lay.scale;
+        for (let s = 12, k = 0; s < len - 4; s += 22 * sc, k++) {
             const p = base.getPointAtLength(s), q = base.getPointAtLength(Math.min(len, s + 1));
             const a = Math.atan2(q.y - p.y, q.x - p.x);
             const side = k % 2 ? 1 : -1;
-            const x = p.x + Math.cos(a + Math.PI / 2) * 6 * side, y = p.y + Math.sin(a + Math.PI / 2) * 6 * side;
-            const g = svgEl('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(a * 180 / Math.PI + 90).toFixed(1)}) scale(${side},1)` }, feetG);
+            const x = p.x + Math.cos(a + Math.PI / 2) * 6 * sc * side, y = p.y + Math.sin(a + Math.PI / 2) * 6 * sc * side;
+            const g = svgEl('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(a * 180 / Math.PI + 90).toFixed(1)}) scale(${side * sc},${sc})` }, feetG);
             g.innerHTML = FOOT;
             g.style.visibility = 'hidden';
             feet.push({ s, g });
@@ -379,12 +379,13 @@
             const p = lay.pts[lay.stopIdx[i]];
             const final = i === STOPS.length - 1;
             const g = svgEl('g', { class: 'j-stopg', transform: `translate(${p.x},${p.y})` }, svg);
-            svgEl('circle', { r: final ? 9 : 7, class: 'j-stop' + (final ? ' final' : '') }, g);
+            svgEl('circle', { r: (final ? 9 : 7) * sc, class: 'j-stop' + (final ? ' final' : '') }, g);
 
             const label = document.createElement('div');
             label.className = 'stop-label';
             label.style.left = Math.min(Math.max(p.x, lay.labelW / 2 + 2), W - lay.labelW / 2 - 2) + 'px';
             label.style.top = p.y + 'px';
+            label.style.marginTop = Math.round(8 * sc - 8) + 'px';   // clear the bigger stop circle on desktop
             label.style.width = lay.labelW + 'px';
             labelBox.appendChild(label);
 
@@ -406,7 +407,7 @@
         }
         function markReached(st, pop) {
             st.reached = true;
-            const k = st.i === STOPS.length - 1 ? 1.4 : 1;   // the final lotus is bigger
+            const k = (st.i === STOPS.length - 1 ? 1.4 : 1) * sc;   // the final lotus is bigger
             svgEl('use', { href: '#jLotus', x: -15 * k, y: -21 * k, width: 30 * k, height: 22.5 * k, class: 'j-lotus' + (pop ? ' pop' : '') }, st.g);
             drawLabel(st);
         }
@@ -425,8 +426,8 @@
 
         // The pilgrim: a glowing marker that walks the route.
         const marker = svgEl('g', { class: 'j-markerg' }, svg);
-        svgEl('circle', { r: 9, class: 'j-halo' }, marker);
-        svgEl('circle', { r: 7, class: 'j-marker' }, marker);
+        svgEl('circle', { r: 9 * sc, class: 'j-halo' }, marker);
+        svgEl('circle', { r: 7 * sc, class: 'j-marker' }, marker);
 
         const from = anim ? Math.min(anim.from, to) : to;
         stops.forEach(st => { if (st.stop.sets <= from) markReached(st, false); else drawLabel(st); });
