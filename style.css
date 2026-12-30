@@ -309,6 +309,7 @@ body {
 .j-stopg { cursor: pointer; }
 .j-stop  { fill: var(--navy-solid); stroke: rgba(248, 241, 220, 0.75); stroke-width: 2; }
 .j-stop.final { stroke: var(--gold); stroke-width: 2.5; }
+.j-stop.start { fill: var(--gold); stroke: #fffbea; }
 .j-lotus { transform-box: fill-box; transform-origin: 50% 90%; filter: drop-shadow(0 0 6px rgba(255, 180, 210, 0.6)); }
 .j-lotus.pop { animation: lotusPop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes lotusPop { from { transform: scale(0); } to { transform: scale(1); } }
@@ -333,6 +334,14 @@ body {
     text-shadow: 0 1px 3px rgba(8, 30, 48, 0.9);
 }
 .reached .sl-name { color: var(--gold); }
+.sl-cap {
+    font-family: var(--script);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 1.1;
+    color: rgba(248, 241, 220, 0.85);
+}
 .sl-date { margin-top: 1px; font-size: 10px; font-weight: 600; color: #9fe3d6; }
 
 .journey-tip {
@@ -421,6 +430,7 @@ body {
 
     .sl-name { font-size: clamp(14px, 2.1vh, 19px); }
     .sl-date { font-size: clamp(12px, 1.7vh, 15px); }
+    .sl-cap { font-size: clamp(15px, 2.1vh, 19px); }
 
     /* Holy names: top and bottom of the left column, and on the sea beside the ribbon */
     .app, .side { position: relative; }
