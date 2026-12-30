@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=18">
+    <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 
@@ -63,7 +63,7 @@
     const CAMPAIGN = {
         start: '2027-01-01',
         end:   '2027-03-22',
-        goal:  400,           // CC Sets
+        goal:  500,           // CC Sets
     };
 
     // Preview mode: fake data, pretending "today" is DEMO.today.
@@ -240,16 +240,19 @@
     // Milestones follow places in Śrī Caitanya Mahāprabhu's life.
     // sets = CC Sets needed to reach the stop. The date shows once it's reached.
     // ======================================================
+    // name = place, cap = two or three words under it, lila = one line shown on tap.
     const STOPS = [
-        { name: 'Māyāpur',           short: 'Māyāpur',      sets: 0,   lila: 'Appears on Phālgunī Pūrṇimā beneath the neem tree.' },
-        { name: 'Gayā',              short: 'Gayā',         sets: 50,  lila: 'Takes initiation from Īśvara Purī.' },
-        { name: 'Navadvīpa',         short: 'Navadvīpa',    sets: 100, lila: 'Begins the saṅkīrtana movement; delivers Jagāi and Mādhāi.' },
-        { name: 'Katwa',             short: 'Katwa',        sets: 150, lila: 'Accepts sannyāsa from Keśava Bhāratī.' },
-        { name: 'Jagannātha Purī',   short: 'Purī',         sets: 200, lila: 'Meets Sārvabhauma Bhaṭṭācārya.' },
-        { name: 'South India Yātrā', short: 'South India',  sets: 250, lila: 'Makes all of South India chant; meets Rāmānanda Rāya.' },
-        { name: 'Vṛndāvana',         short: 'Vṛndāvana',    sets: 300, lila: 'Through Jhārikhaṇḍa, where even the animals chant.' },
-        { name: 'Prayāga & Kāśī',    short: 'Prayāga·Kāśī', sets: 350, lila: 'Teaches Rūpa and Sanātana Gosvāmīs.' },
-        { name: 'Antya-līlā',        short: 'Antya-līlā',   sets: 400, lila: 'His final years in Purī, absorbed in the deepest love of Godhead.' },
+        { name: 'Start',           short: 'Start',        cap: 'The journey begins', sets: 0,   lila: 'The journey begins.' },
+        { name: 'Māyāpur',         short: 'Māyāpur',      cap: 'Nimai’s birth',      sets: 50,  lila: 'Nimai appears on Phālgunī Pūrṇimā beneath the neem tree.' },
+        { name: 'Gayā',            short: 'Gayā',         cap: 'Initiation',         sets: 100, lila: 'Takes initiation from Īśvara Purī.' },
+        { name: 'Navadvīpa',       short: 'Navadvīpa',    cap: 'Saṅkīrtana begins',  sets: 150, lila: 'Begins the saṅkīrtana movement; delivers Jagāi and Mādhāi.' },
+        { name: 'Katwa',           short: 'Katwa',        cap: 'Takes sannyāsa',     sets: 200, lila: 'Accepts sannyāsa from Keśava Bhāratī.' },
+        { name: 'Jagannātha Purī', short: 'Purī',         cap: 'Sees Jagannātha',    sets: 250, lila: 'Sees Lord Jagannātha and meets Sārvabhauma Bhaṭṭācārya.' },
+        { name: 'South India',     short: 'South India',  cap: 'Meets Rāmānanda',    sets: 300, lila: 'Makes all of South India chant; meets Rāmānanda Rāya on the Godāvarī.' },
+        { name: 'Jhārikhaṇḍa',     short: 'Jhārikhaṇḍa',  cap: 'Animals chant',      sets: 350, lila: 'On the forest path to Vṛndāvana, tigers, elephants and deer chant and dance with Him.' },
+        { name: 'Vṛndāvana',       short: 'Vṛndāvana',    cap: 'In Vraja',           sets: 400, lila: 'Visits Vṛndāvana, overwhelmed by love at every holy place.' },
+        { name: 'Prayāga & Kāśī',  short: 'Prayāga·Kāśī', cap: 'Rūpa & Sanātana',    sets: 450, lila: 'Teaches Rūpa Gosvāmī at Prayāga and Sanātana Gosvāmī at Kāśī.' },
+        { name: 'Antya-līlā',      short: 'Antya-līlā',   cap: 'Highest prema',      sets: 500, lila: 'His final years in Purī, absorbed in the deepest love of Godhead.' },
     ];
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -285,22 +288,23 @@
         return d;
     }
 
-    // A winding "snake" path: 2 rows on wide panels (5 + 4 stops), 3 rows of 3 on phones.
-    // Every stop has its name underneath. Rows are joined by a rounded turn out at the panel
-    // edge, so the path never runs through a name.
+    // A winding "snake" path through the stops, names underneath.
+    //   very wide panel: 2 rows (6 + 5) · desktop: 3 rows (4 + 4 + 3) · phone: 4 rows (3 + 3 + 3 + 2)
+    // Rows are joined by a rounded turn out at the panel edge, so the path never runs through a name.
     function layoutJourney(W, H) {
-        const rows = W / H >= 1.15 ? [5, 4] : [3, 3, 3];
-        const R = rows.length;
-        const gap = Math.min((H - 110) / (R - 1), H * (R === 2 ? 0.5 : 0.34));
+        const rows = W / H >= 1.6 ? [6, 5] : W >= 600 ? [4, 4, 3] : [3, 3, 3, 2];
+        const R = rows.length, cols = Math.max(...rows);
+        const gap = Math.min((H - 110) / (R - 1), H * ({ 2: 0.5, 3: 0.34, 4: 0.26 })[R]);
         const y0 = (H - gap * (R - 1)) / 2 - 10;          // names sit below, so shift the block up a little
-        const margin = R === 2 ? 0.12 : 0.16;
+        const margin = cols >= 5 ? 0.1 : cols === 4 ? 0.12 : 0.16;
+        const step = (1 - 2 * margin) / (cols - 1);
         const edge = Math.max(10, W * 0.025);
         const pts = [], stopIdx = [];
         rows.forEach((count, r) => {
             const y = y0 + r * gap;
             const ltr = r % 2 === 0;
-            const xs = Array.from({ length: count }, (_, j) => W * (margin + (1 - 2 * margin) * j / (count - 1)));
-            if (!ltr) xs.reverse();
+            // Stops sit on a grid; a shorter last row just stops early.
+            const xs = Array.from({ length: count }, (_, j) => W * (ltr ? margin + step * j : 1 - margin - step * j));
             if (r) pts.push({ x: ltr ? edge : W - edge, y });  // arrive from the edge
             xs.forEach((x, j) => {
                 if (j) pts.push({ x: (x + xs[j - 1]) / 2, y: y - 12 });   // gentle wave, away from the names
@@ -309,8 +313,8 @@
             });
             if (r < R - 1) pts.push({ x: ltr ? W - edge : edge, y });   // head out to the edge, then turn
         });
-        const scale = R === 2 ? Math.min(1.5, Math.max(1, W / 900)) : 1;
-        return { pts, stopIdx, scale, labelW: W * (1 - 2 * margin) / (Math.max(...rows) - 1) - 6, short: R === 3 };
+        const scale = W >= 600 ? Math.min(1.5, Math.max(1, W / 900)) : 1;
+        return { pts, stopIdx, scale, labelW: W * step - 6, short: W < 600 };
     }
 
     let journeyFrame = 0;
@@ -379,7 +383,7 @@
             const p = lay.pts[lay.stopIdx[i]];
             const final = i === STOPS.length - 1;
             const g = svgEl('g', { class: 'j-stopg', transform: `translate(${p.x},${p.y})` }, svg);
-            svgEl('circle', { r: (final ? 9 : 7) * sc, class: 'j-stop' + (final ? ' final' : '') }, g);
+            svgEl('circle', { r: (final ? 9 : i === 0 ? 5 : 7) * sc, class: 'j-stop' + (final ? ' final' : '') + (i === 0 ? ' start' : '') }, g);
 
             const label = document.createElement('div');
             label.className = 'stop-label';
@@ -403,10 +407,12 @@
             st.label.classList.toggle('reached', st.reached);
             const date = dateOf(st);
             st.label.innerHTML = `<div class="sl-name">${lay.short ? st.stop.short : st.stop.name}</div>` +
+                `<div class="sl-cap">${st.stop.cap}</div>` +
                 (date ? `<div class="sl-date">${date}</div>` : '');
         }
         function markReached(st, pop) {
             st.reached = true;
+            if (st.i === 0) { drawLabel(st); return; }   // the start is just a gold dot
             const k = (st.i === STOPS.length - 1 ? 1.4 : 1) * sc;   // the final lotus is bigger
             svgEl('use', { href: '#jLotus', x: -15 * k, y: -21 * k, width: 30 * k, height: 22.5 * k, class: 'j-lotus' + (pop ? ' pop' : '') }, st.g);
             drawLabel(st);
