@@ -310,9 +310,13 @@ body {
 .j-stop  { fill: var(--navy-solid); stroke: rgba(248, 241, 220, 0.75); stroke-width: 2; }
 .j-stop.final { stroke: var(--gold); stroke-width: 2.5; }
 .j-stop.start { fill: var(--gold); stroke: #fffbea; }
-.j-lotus { transform-box: fill-box; transform-origin: 50% 90%; filter: drop-shadow(0 0 6px rgba(255, 180, 210, 0.6)); }
-.j-lotus.pop { animation: lotusPop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-@keyframes lotusPop { from { transform: scale(0); } to { transform: scale(1); } }
+.j-badge { transform-box: fill-box; transform-origin: center; cursor: pointer; }
+.j-badge .bg { fill: var(--navy-solid); stroke: var(--gold); stroke-width: 1.8; filter: drop-shadow(0 0 7px rgba(255, 224, 138, 0.65)); }
+.j-badge.final .bg { stroke-width: 2.4; }
+.j-badge.dim .bg { stroke: rgba(248, 241, 220, 0.4); stroke-dasharray: 3 3; filter: none; }
+.j-badge.dim use { opacity: 0.35; }
+.j-badge.pop { animation: badgePop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes badgePop { from { transform: scale(0.3); } to { transform: scale(1); } }
 .j-marker { fill: var(--gold); stroke: #fffbea; stroke-width: 2; filter: drop-shadow(0 0 8px rgba(255, 224, 138, 0.95)); }
 .j-halo   { fill: rgba(255, 224, 138, 0.45); transform-box: fill-box; transform-origin: center; animation: halo 2s ease-out infinite; }
 @keyframes halo { from { transform: scale(0.7); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
